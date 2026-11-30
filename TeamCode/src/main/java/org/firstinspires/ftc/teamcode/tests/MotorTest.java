@@ -13,14 +13,17 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
  * Goal: check that every wheel is plugged in, named right, and spins the right way.
  *
  * HOW TO USE (put the robot up on a box so the wheels are off the ground!):
- *   The shoulder buttons are laid out like the robot's wheels, seen from above:
+ *   The X/Y/A/B buttons are a diamond. Tilt your head and they match the robot's
+ *   wheels seen from above:
  *
- *        LEFT BUMPER  = front-left wheel      RIGHT BUMPER  = front-right wheel
- *        LEFT TRIGGER = back-left wheel       RIGHT TRIGGER = back-right wheel
+ *        X = front-left wheel      Y = front-right wheel
+ *        A = back-left wheel       B = back-right wheel
+ *
+ *   (PlayStation-style controller: square = X, triangle = Y, cross = A, circle = B.)
  *
  *   Hold ONE of them -> that one wheel spins slowly. Let go -> it stops.
- *   Hold D-PAD UP   -> all four wheels spin together (final check: robot should drive forward).
- *   Press A         -> reset all encoder counts to 0.
+ *   Hold D-PAD UP    -> all four wheels spin together (final check: robot should drive forward).
+ *   Press D-PAD DOWN -> reset all encoder counts to 0.
  *
  * WHAT "CORRECT" LOOKS LIKE for each wheel:
  *   1. The wheel you expected is the one that spins (if not: the name or cable is swapped).
@@ -69,23 +72,23 @@ public class MotorTest extends LinearOpMode {
         resetEncoders();
 
         telemetry.addLine("Motor Test ready. Put the robot on a box (wheels off the ground).");
-        telemetry.addLine("Press START, then hold a bumper or trigger.");
+        telemetry.addLine("Press START, then hold X, Y, A or B.");
         telemetry.update();
 
         waitForStart();
 
         // ---------- RUN: loops until you press STOP ----------
         while (opModeIsActive()) {
-            if (gamepad1.a) {
+            if (gamepad1.dpad_down) {
                 resetEncoders();
             }
 
-            // Read which wheel buttons are held right now.
+            // Read which wheel buttons are held right now (same order as FL, FR, BL, BR).
             boolean[] held = {
-                    gamepad1.left_bumper,                                             // FL
-                    gamepad1.right_bumper,                                            // FR
-                    gamepad1.left_trigger > RobotConstants.TRIGGER_THRESHOLD,         // BL
-                    gamepad1.right_trigger > RobotConstants.TRIGGER_THRESHOLD         // BR
+                    gamepad1.x,   // FL
+                    gamepad1.y,   // FR
+                    gamepad1.a,   // BL
+                    gamepad1.b    // BR
             };
             int heldCount = 0;
             for (boolean h : held) {
@@ -107,7 +110,7 @@ public class MotorTest extends LinearOpMode {
                 power[wheel] = RobotConstants.MOTOR_TEST_POWER;
                 status = "Running: " + WHEEL_LABELS[wheel];
             } else {
-                status = "Stopped (hold a bumper/trigger)";
+                status = "Stopped (hold X, Y, A or B)";
             }
 
             for (int i = 0; i < 4; i++) {
@@ -117,13 +120,13 @@ public class MotorTest extends LinearOpMode {
             // ---------- TELEMETRY: what the drivers see on the Driver Hub ----------
             telemetry.addLine(status);
             telemetry.addLine();
-            addWheelLine(FL, RobotConstants.FRONT_LEFT_MOTOR, RobotConstants.FRONT_LEFT_PORT, "LB");
-            addWheelLine(FR, RobotConstants.FRONT_RIGHT_MOTOR, RobotConstants.FRONT_RIGHT_PORT, "RB");
-            addWheelLine(BL, RobotConstants.BACK_LEFT_MOTOR, RobotConstants.BACK_LEFT_PORT, "LT");
-            addWheelLine(BR, RobotConstants.BACK_RIGHT_MOTOR, RobotConstants.BACK_RIGHT_PORT, "RT");
+            addWheelLine(FL, RobotConstants.FRONT_LEFT_MOTOR, RobotConstants.FRONT_LEFT_PORT, "X");
+            addWheelLine(FR, RobotConstants.FRONT_RIGHT_MOTOR, RobotConstants.FRONT_RIGHT_PORT, "Y");
+            addWheelLine(BL, RobotConstants.BACK_LEFT_MOTOR, RobotConstants.BACK_LEFT_PORT, "A");
+            addWheelLine(BR, RobotConstants.BACK_RIGHT_MOTOR, RobotConstants.BACK_RIGHT_PORT, "B");
             telemetry.addLine();
             telemetry.addLine("Check: right wheel spins? pushes FORWARD? encoder goes UP?");
-            telemetry.addLine("D-pad up = all forward, A = reset encoders");
+            telemetry.addLine("D-pad up = all forward, D-pad down = reset encoders");
             telemetry.update();
         }
 
@@ -133,7 +136,7 @@ public class MotorTest extends LinearOpMode {
         }
     }
 
-    /** One telemetry line per wheel, e.g. "[LB] Front-left (frontLeft, port 0): power 0.30, encoder 512". */
+    /** One telemetry line per wheel, e.g. "[X] Front-left (frontLeft, port 0): power 0.30, encoder 512". */
     private void addWheelLine(int wheel, String configName, int port, String button) {
         telemetry.addLine(String.format("[%s] %s (%s, port %d): power %.2f, encoder %d",
                 button, WHEEL_LABELS[wheel], configName, port,

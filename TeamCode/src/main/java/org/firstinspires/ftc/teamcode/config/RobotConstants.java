@@ -67,7 +67,4 @@ public final class RobotConstants {
 
     // How hard to spin a wheel in the Motor Test. 0.3 = 30% power: slow and safe.
     public static final double MOTOR_TEST_POWER = 0.3;
-
-    // How far a trigger must be pressed (0.0 to 1.0) before we count it as "pressed".
-    public static final double TRIGGER_THRESHOLD = 0.5;
 }
