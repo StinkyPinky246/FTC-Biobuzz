@@ -21,18 +21,25 @@ public final class RobotConstants {
     // These must match the Driver Hub robot configuration EXACTLY (capital letters count!).
     // If the name is wrong, the OpMode crashes on INIT with "Unable to find a hardware device".
     // ---------------------------------------------------------------------------------------
-    public static final String FRONT_LEFT_MOTOR = "frontLeft";
-    public static final String FRONT_RIGHT_MOTOR = "frontRight";
-    public static final String BACK_LEFT_MOTOR = "backLeft";
-    public static final String BACK_RIGHT_MOTOR = "backRight";
+    //
+    // HEADS UP: on the test pushbot, the Motor Test showed FRONT and BACK are swapped
+    // (left/right were correct). The config name "backLeft" actually drives the FRONT-left
+    // wheel, and so on. So we match each real wheel to the name that really drives it.
+    // If someone later renames the Driver Hub config or swaps the cables to match,
+    // change these back to the "obvious" names.
+    public static final String FRONT_LEFT_MOTOR = "backLeft";
+    public static final String FRONT_RIGHT_MOTOR = "backRight";
+    public static final String BACK_LEFT_MOTOR = "frontLeft";
+    public static final String BACK_RIGHT_MOTOR = "frontRight";
 
-    // Which Control Hub motor port each motor is plugged into.
+    // Which Control Hub motor port each REAL wheel is plugged into
+    // (config ports: frontLeft=0, frontRight=1, backLeft=2, backRight=3, swapped as above).
     // The code does not NEED these (the name is enough); we only show them on telemetry
     // so it is easy to find the right cable when something is wrong.
-    public static final int FRONT_LEFT_PORT = 0;
-    public static final int FRONT_RIGHT_PORT = 1;
-    public static final int BACK_LEFT_PORT = 2;
-    public static final int BACK_RIGHT_PORT = 3;
+    public static final int FRONT_LEFT_PORT = 2;
+    public static final int FRONT_RIGHT_PORT = 3;
+    public static final int BACK_LEFT_PORT = 0;
+    public static final int BACK_RIGHT_PORT = 1;
 
     // ---------------------------------------------------------------------------------------
     // DRIVE MOTOR DIRECTIONS
