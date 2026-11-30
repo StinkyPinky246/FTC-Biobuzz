@@ -1,0 +1,74 @@
+package org.firstinspires.ftc.teamcode.config;
+
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+
+/**
+ * RobotConstants = the robot's "settings page".
+ *
+ * Every hardware name and every number that describes the robot lives HERE and nowhere else.
+ * When we move this code to the real competition robot, this should be the main file we edit.
+ *
+ * Rule of thumb: if you are about to type a motor name in quotes, or a "magic number"
+ * like 1120, somewhere else in the code, put it in this file instead and use it from here.
+ */
+public final class RobotConstants {
+
+    // Nobody should ever do "new RobotConstants()". It is just a holder for values.
+    private RobotConstants() {}
+
+    // ---------------------------------------------------------------------------------------
+    // DRIVE MOTOR NAMES
+    // These must match the Driver Hub robot configuration EXACTLY (capital letters count!).
+    // If the name is wrong, the OpMode crashes on INIT with "Unable to find a hardware device".
+    // ---------------------------------------------------------------------------------------
+    public static final String FRONT_LEFT_MOTOR = "frontLeft";
+    public static final String FRONT_RIGHT_MOTOR = "frontRight";
+    public static final String BACK_LEFT_MOTOR = "backLeft";
+    public static final String BACK_RIGHT_MOTOR = "backRight";
+
+    // Which Control Hub motor port each motor is plugged into.
+    // The code does not NEED these (the name is enough); we only show them on telemetry
+    // so it is easy to find the right cable when something is wrong.
+    public static final int FRONT_LEFT_PORT = 0;
+    public static final int FRONT_RIGHT_PORT = 1;
+    public static final int BACK_LEFT_PORT = 2;
+    public static final int BACK_RIGHT_PORT = 3;
+
+    // ---------------------------------------------------------------------------------------
+    // DRIVE MOTOR DIRECTIONS
+    // Motors on the left and right sides face opposite ways, so "positive power" spins
+    // them opposite ways. We flip one side so that positive power = robot goes FORWARD
+    // for every wheel.
+    //
+    // These are a STARTING GUESS (left side reversed is the usual setup).
+    // Use the "Motor Test" OpMode to check each wheel, and flip any wheel that spins backward.
+    // ---------------------------------------------------------------------------------------
+    public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction BACK_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
+
+    // ---------------------------------------------------------------------------------------
+    // MOTOR + WHEEL NUMBERS
+    // ---------------------------------------------------------------------------------------
+
+    // AndyMark NeveRest 40 gearmotor: the encoder counts 28 "ticks" per turn of the motor
+    // itself, and the 40:1 gearbox means the output shaft turns once every 40 motor turns.
+    // 28 x 40 = 1120 ticks for ONE full turn of the wheel.
+    public static final double DRIVE_TICKS_PER_REV = 1120.0;
+
+    // Wheel diameter in millimeters. Not used until Step 3 ("drive a set distance").
+    // TODO(Step 3): measure / confirm our goBILDA mecanum wheel size (96, 104, or 140 mm).
+    // Left as NaN ("not a number") on purpose, so nothing can silently use a guessed value.
+    public static final double WHEEL_DIAMETER_MM = Double.NaN;
+
+    // ---------------------------------------------------------------------------------------
+    // MOTOR TEST SETTINGS
+    // ---------------------------------------------------------------------------------------
+
+    // How hard to spin a wheel in the Motor Test. 0.3 = 30% power: slow and safe.
+    public static final double MOTOR_TEST_POWER = 0.3;
+
+    // How far a trigger must be pressed (0.0 to 1.0) before we count it as "pressed".
+    public static final double TRIGGER_THRESHOLD = 0.5;
+}
