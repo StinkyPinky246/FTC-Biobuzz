@@ -57,10 +57,9 @@ public final class RobotConstants {
     // 28 x 40 = 1120 ticks for ONE full turn of the wheel.
     public static final double DRIVE_TICKS_PER_REV = 1120.0;
 
-    // Wheel diameter in millimeters. Not used until Step 3 ("drive a set distance").
-    // TODO(Step 3): measure / confirm our goBILDA mecanum wheel size (96, 104, or 140 mm).
-    // Left as NaN ("not a number") on purpose, so nothing can silently use a guessed value.
-    public static final double WHEEL_DIAMETER_MM = Double.NaN;
+    // Wheel diameter in millimeters. Used in Step 3 ("drive a set distance").
+    // Our wheels: goBILDA 96mm Mecanum Wheel Set (70A durometer, bearing-supported rollers).
+    public static final double WHEEL_DIAMETER_MM = 96.0;
 
     // ---------------------------------------------------------------------------------------
     // MOTOR TEST SETTINGS
