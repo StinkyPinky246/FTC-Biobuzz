@@ -68,6 +68,11 @@ public final class RobotConstants {
     // Our wheels: goBILDA 96mm Mecanum Wheel Set (70A durometer, bearing-supported rollers).
     public static final double WHEEL_DIAMETER_MM = 96.0;
 
+    // How many encoder ticks it takes to roll ONE millimeter.
+    // One wheel turn rolls the robot one circumference = pi x diameter = about 301.6 mm.
+    // So: ticks per mm = ticks per turn / mm per turn = 1120 / 301.6 = about 3.71.
+    public static final double DRIVE_TICKS_PER_MM = DRIVE_TICKS_PER_REV / (Math.PI * WHEEL_DIAMETER_MM);
+
     // ---------------------------------------------------------------------------------------
     // MOTOR TEST SETTINGS
     // ---------------------------------------------------------------------------------------
@@ -95,4 +100,24 @@ public final class RobotConstants {
     // makes the robot strafe about as fast as it drives forward. Tune by feel: if diagonal
     // driving curves, adjust this between 1.0 and 1.2.
     public static final double STRAFE_CORRECTION = 1.1;
+
+    // ---------------------------------------------------------------------------------------
+    // ENCODER DRIVE AUTO (Step 3: drive a set distance, pause, drive back)
+    // ---------------------------------------------------------------------------------------
+
+    // How far to drive forward, in millimeters. 600 mm = about 2 feet (one field tile).
+    public static final double ENCODER_DRIVE_DISTANCE_MM = 600.0;
+
+    // Motor power while driving the distance. Slower = more accurate, less wheel slip.
+    public static final double ENCODER_DRIVE_POWER = 0.4;
+
+    // How long to wait (seconds) between driving out and driving back.
+    public static final double ENCODER_DRIVE_PAUSE_S = 1.0;
+
+    // Safety: if a move takes longer than this (seconds), give up and stop the motors.
+    // (For example if the robot is stuck against a wall.)
+    public static final double ENCODER_DRIVE_TIMEOUT_S = 6.0;
+
+    // Where run results are saved on the Control Hub (a spreadsheet-style CSV file).
+    public static final String ENCODER_DRIVE_LOG_FILE = "encoder_drive_runs.csv";
 }
