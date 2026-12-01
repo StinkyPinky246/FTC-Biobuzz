@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v2 (velocity control, BACK toggles)";
+    private static final String VERSION = "Mecanum TeleOp v3 (wheel balance tuning)";
 
     @Override
     public void runOpMode() {
@@ -22,12 +22,24 @@ public class MecanumTeleOp extends LinearOpMode {
         waitForStart();
 
         boolean backWasPressed = false;
+        boolean leftWasPressed = false;
+        boolean rightWasPressed = false;
 
         while (opModeIsActive()) {
             if (gamepad1.back && !backWasPressed) {
                 drive.setVelocityControl(!drive.isVelocityControl());
             }
             backWasPressed = gamepad1.back;
+
+            if (gamepad1.dpad_left && !leftWasPressed) {
+                drive.setBackScale(drive.getBackScale() - RobotConstants.WHEEL_SCALE_STEP);
+            }
+            leftWasPressed = gamepad1.dpad_left;
+
+            if (gamepad1.dpad_right && !rightWasPressed) {
+                drive.setBackScale(drive.getBackScale() + RobotConstants.WHEEL_SCALE_STEP);
+            }
+            rightWasPressed = gamepad1.dpad_right;
 
             double forward = deadzone(-gamepad1.left_stick_y);
             double strafe = deadzone(gamepad1.left_stick_x) * RobotConstants.STRAFE_CORRECTION;
@@ -43,6 +55,9 @@ public class MecanumTeleOp extends LinearOpMode {
             telemetry.addData("Velocity control", drive.isVelocityControl()
                     ? "ON (wheels hold matching speeds)  - BACK to turn off"
                     : "OFF (plain power)  - BACK to turn on");
+            telemetry.addData("Back wheel scale", "%.2f  (D-pad left = lower, right = higher)", drive.getBackScale());
+            telemetry.addData("Front wheel scale", "%.2f", drive.getFrontScale());
+            telemetry.addLine("When strafing goes straight, put the back scale into RobotConstants.BACK_WHEEL_SCALE");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
             addMotorLine("Front-left ", drive.frontLeft);
             addMotorLine("Front-right", drive.frontRight);

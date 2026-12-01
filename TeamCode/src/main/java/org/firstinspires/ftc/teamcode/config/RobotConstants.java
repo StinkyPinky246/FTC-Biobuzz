@@ -36,7 +36,15 @@ public final class RobotConstants {
 
     public static final double STRAFE_CORRECTION = 1.1;
 
-    public static final boolean DRIVE_VELOCITY_CONTROL = true;
+    public static final double FRONT_WHEEL_SCALE = 1.0;
+
+    public static final double BACK_WHEEL_SCALE = 1.0;
+
+    public static final double WHEEL_SCALE_STEP = 0.02;
+
+    public static final double WHEEL_SCALE_MIN = 0.5;
+
+    public static final boolean DRIVE_VELOCITY_CONTROL = false;
 
     public static final double VELOCITY_CONTROL_HEADROOM = 0.85;
 

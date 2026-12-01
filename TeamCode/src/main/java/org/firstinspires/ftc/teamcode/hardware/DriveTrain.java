@@ -13,6 +13,8 @@ public class DriveTrain {
     public final DcMotorEx backRight;
 
     private boolean velocityControl = RobotConstants.DRIVE_VELOCITY_CONTROL;
+    private double frontScale = RobotConstants.FRONT_WHEEL_SCALE;
+    private double backScale = RobotConstants.BACK_WHEEL_SCALE;
 
     public DriveTrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, RobotConstants.FRONT_LEFT_MOTOR);
@@ -58,10 +60,26 @@ public class DriveTrain {
     }
 
     public void setPowers(double fl, double fr, double bl, double br) {
-        frontLeft.setPower(fl);
-        frontRight.setPower(fr);
-        backLeft.setPower(bl);
-        backRight.setPower(br);
+        frontLeft.setPower(fl * frontScale);
+        frontRight.setPower(fr * frontScale);
+        backLeft.setPower(bl * backScale);
+        backRight.setPower(br * backScale);
+    }
+
+    public double getFrontScale() {
+        return frontScale;
+    }
+
+    public double getBackScale() {
+        return backScale;
+    }
+
+    public void setBackScale(double scale) {
+        backScale = Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
+    }
+
+    public void setFrontScale(double scale) {
+        frontScale = Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
     }
 
     public void stop() {
