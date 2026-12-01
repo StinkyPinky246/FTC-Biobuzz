@@ -48,6 +48,10 @@ public class MotorTest extends LinearOpMode {
     // Human-friendly labels for telemetry, in the same order as the indexes above.
     private static final String[] WHEEL_LABELS = {"Front-left", "Front-right", "Back-left", "Back-right"};
 
+    // Shown on screen so we can tell which version of the code is actually on the robot.
+    // Change it every time you change this file.
+    private static final String VERSION = "Motor Test v4 (XYAB, front/back swapped, button debug)";
+
     private final DcMotorEx[] motors = new DcMotorEx[4];
 
     @Override
@@ -71,7 +75,9 @@ public class MotorTest extends LinearOpMode {
         }
         resetEncoders();
 
+        telemetry.addLine(VERSION);
         telemetry.addLine("Motor Test ready. Put the robot on a box (wheels off the ground).");
+        telemetry.addLine("Gamepad: press START + A on the controller so it becomes gamepad 1.");
         telemetry.addLine("Press START, then hold X, Y, A or B.");
         telemetry.update();
 
@@ -118,7 +124,13 @@ public class MotorTest extends LinearOpMode {
             }
 
             // ---------- TELEMETRY: what the drivers see on the Driver Hub ----------
+            telemetry.addLine(VERSION);
             telemetry.addLine(status);
+            // Raw button readings. If these stay "false" while you press buttons, the robot is
+            // NOT getting your controller: on the Driver Hub press START + A (Xbox/Logitech)
+            // or OPTIONS + CROSS (PlayStation) to make it "gamepad 1".
+            telemetry.addLine(String.format("Gamepad 1 buttons: X=%b Y=%b A=%b B=%b up=%b",
+                    gamepad1.x, gamepad1.y, gamepad1.a, gamepad1.b, gamepad1.dpad_up));
             telemetry.addLine();
             addWheelLine(FL, RobotConstants.FRONT_LEFT_MOTOR, RobotConstants.FRONT_LEFT_PORT, "X");
             addWheelLine(FR, RobotConstants.FRONT_RIGHT_MOTOR, RobotConstants.FRONT_RIGHT_PORT, "Y");
