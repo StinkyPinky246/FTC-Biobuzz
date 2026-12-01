@@ -24,6 +24,16 @@ android {
     }
 }
 
+// Where to download Pedro Pathing from (it is not on the normal Maven Central server).
+repositories {
+    maven { url 'https://repo.dairy.foundation/releases/' }
+}
+
 dependencies {
     implementation project(':FtcRobotController')
+
+    // Pedro Pathing (path following for autonomous) - versions checked 2026-12-01
+    // against https://github.com/Pedro-Pathing/Quickstart
+    implementation 'com.pedropathing:revhub:3.0.2'  // follower, Pinpoint localizer, mecanum drive
+    implementation 'com.pedropathing:tuning:1.0.3'  // AutoTune web tuner (http://192.168.43.1:10158)
 }
