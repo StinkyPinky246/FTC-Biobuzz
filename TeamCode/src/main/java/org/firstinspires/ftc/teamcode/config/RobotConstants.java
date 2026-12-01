@@ -74,4 +74,25 @@ public final class RobotConstants {
 
     // How hard to spin a wheel in the Motor Test. 0.3 = 30% power: slow and safe.
     public static final double MOTOR_TEST_POWER = 0.3;
+
+    // ---------------------------------------------------------------------------------------
+    // TELEOP DRIVING SETTINGS
+    // ---------------------------------------------------------------------------------------
+
+    // Top speed in normal mode (1.0 = full power). Lower it if drivers find the robot too wild.
+    public static final double TELEOP_MAX_POWER = 1.0;
+
+    // While the slow-mode button is held, every motor power is multiplied by this.
+    // 0.35 = 35% speed, good for lining up precisely.
+    public static final double SLOW_MODE_SCALE = 0.35;
+
+    // Joysticks rarely sit at exactly 0 when you let go ("stick drift").
+    // Any stick value smaller than this is treated as 0 so the robot doesn't creep.
+    public static final double STICK_DEADZONE = 0.05;
+
+    // Mecanum wheels strafe (drive sideways) a bit slower than they drive forward,
+    // because the rollers slip. Multiplying the sideways input by a little more than 1
+    // makes the robot strafe about as fast as it drives forward. Tune by feel: if diagonal
+    // driving curves, adjust this between 1.0 and 1.2.
+    public static final double STRAFE_CORRECTION = 1.1;
 }
