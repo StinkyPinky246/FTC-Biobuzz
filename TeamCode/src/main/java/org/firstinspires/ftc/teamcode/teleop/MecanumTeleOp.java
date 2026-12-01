@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
  *   LEFT STICK   left/right = strafe (slide sideways) left / right
  *   RIGHT STICK  left/right = turn left / right
  *   RIGHT BUMPER (hold)     = slow mode, for lining up precisely
+ *   BACK (press)            = velocity control on/off (see RobotConstants.DRIVE_VELOCITY_CONTROL)
  *
  * "Robot-centric" means "forward" is wherever the robot's FRONT is pointing.
  * If the robot is turned around and you push forward, it drives toward you.
@@ -24,7 +25,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
 
-    private static final String VERSION = "Mecanum TeleOp v1 (robot-centric)";
+    private static final String VERSION = "Mecanum TeleOp v2 (velocity control, BACK toggles)";
 
     @Override
     public void runOpMode() {
@@ -37,8 +38,18 @@ public class MecanumTeleOp extends LinearOpMode {
 
         waitForStart();
 
+        // Remembers whether BACK was held last loop, so one press = one toggle
+        // (otherwise holding it would flip the mode on/off 50 times a second).
+        boolean backWasPressed = false;
+
         // ---------- RUN ----------
         while (opModeIsActive()) {
+            // BACK button: switch velocity control on/off, to compare how the robot strafes.
+            if (gamepad1.back && !backWasPressed) {
+                drive.setVelocityControl(!drive.isVelocityControl());
+            }
+            backWasPressed = gamepad1.back;
+
             // Read the sticks. On a gamepad, pushing the stick UP gives a NEGATIVE number
             // (a quirk from old joystick standards), so we flip it with a minus sign.
             double forward = deadzone(-gamepad1.left_stick_y);
@@ -54,6 +65,9 @@ public class MecanumTeleOp extends LinearOpMode {
             // ---------- TELEMETRY ----------
             telemetry.addLine(VERSION);
             telemetry.addData("Mode", slowMode ? "SLOW (right bumper held)" : "normal");
+            telemetry.addData("Velocity control", drive.isVelocityControl()
+                    ? "ON (wheels hold matching speeds)  - BACK to turn off"
+                    : "OFF (plain power)  - BACK to turn on");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
             addMotorLine("Front-left ", drive.frontLeft);
             addMotorLine("Front-right", drive.frontRight);
@@ -65,9 +79,10 @@ public class MecanumTeleOp extends LinearOpMode {
         drive.stop();
     }
 
-    /** One line per motor: its power right now and its encoder count. */
+    /** One line per motor: its power, encoder count, and speed (encoder ticks per second). */
     private void addMotorLine(String label, DcMotorEx motor) {
-        telemetry.addData(label, "power %5.2f   encoder %7d", motor.getPower(), motor.getCurrentPosition());
+        telemetry.addData(label, "power %5.2f   encoder %7d   speed %5.0f t/s",
+                motor.getPower(), motor.getCurrentPosition(), motor.getVelocity());
     }
 
     /** Treat tiny stick values (drift) as exactly 0. */

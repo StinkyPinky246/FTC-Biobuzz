@@ -24,6 +24,9 @@ public class DriveTrain {
     public final DcMotorEx backLeft;
     public final DcMotorEx backRight;
 
+    // true = each motor holds a speed using its encoder (see RobotConstants.DRIVE_VELOCITY_CONTROL).
+    private boolean velocityControl = RobotConstants.DRIVE_VELOCITY_CONTROL;
+
     /** Finds the four motors and sets them up. Call this during INIT. */
     public DriveTrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, RobotConstants.FRONT_LEFT_MOTOR);
@@ -73,7 +76,24 @@ public class DriveTrain {
         double biggest = Math.max(1.0, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
                 Math.max(Math.abs(bl), Math.abs(br))));
 
-        setPowers(fl / biggest, fr / biggest, bl / biggest, br / biggest);
+        // In velocity mode, leave some headroom so the strong wheels can slow down to match
+        // the weakest one, instead of every wheel just running flat out.
+        double limit = velocityControl ? RobotConstants.VELOCITY_CONTROL_HEADROOM : 1.0;
+
+        setPowers(fl / biggest * limit, fr / biggest * limit, bl / biggest * limit, br / biggest * limit);
+    }
+
+    /** Turn per-wheel speed control on (true) or off (false). */
+    public void setVelocityControl(boolean on) {
+        velocityControl = on;
+        DcMotor.RunMode mode = on ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER;
+        for (DcMotorEx motor : allMotors()) {
+            motor.setMode(mode);
+        }
+    }
+
+    public boolean isVelocityControl() {
+        return velocityControl;
     }
 
     /** Set each wheel's power directly (-1 to +1). */
@@ -89,14 +109,14 @@ public class DriveTrain {
         setPowers(0, 0, 0, 0);
     }
 
-    /** Set every encoder count back to 0, then go back to plain power control. */
+    /** Set every encoder count back to 0, then go back to normal driving mode. */
     public void resetEncoders() {
         for (DcMotorEx motor : allMotors()) {
             motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-            // RUN_WITHOUT_ENCODER = "just use the power I give you".
-            // The encoder still COUNTS; the motor just doesn't use it to control speed.
-            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
+        // RUN_WITHOUT_ENCODER = "just use the power I give you" (encoder still counts).
+        // RUN_USING_ENCODER   = "use the encoder to hold the speed I ask for".
+        setVelocityControl(velocityControl);
     }
 
     /** All four motors in a fixed order: FL, FR, BL, BR. Handy for loops. */

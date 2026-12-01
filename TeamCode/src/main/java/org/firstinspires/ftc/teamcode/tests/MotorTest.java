@@ -50,7 +50,7 @@ public class MotorTest extends LinearOpMode {
 
     // Shown on screen so we can tell which version of the code is actually on the robot.
     // Change it every time you change this file.
-    private static final String VERSION = "Motor Test v4 (XYAB, front/back swapped, button debug)";
+    private static final String VERSION = "Motor Test v5 (shows wheel speed)";
 
     private final DcMotorEx[] motors = new DcMotorEx[4];
 
@@ -148,11 +148,17 @@ public class MotorTest extends LinearOpMode {
         }
     }
 
-    /** One telemetry line per wheel, e.g. "[X] Front-left (frontLeft, port 0): power 0.30, encoder 512". */
+    /**
+     * One telemetry line per wheel, e.g.
+     * "[X] Front-left (backLeft, port 2): power 0.30, encoder 512, speed 480 t/s".
+     * "speed" = encoder ticks per second. With the robot on a box, every wheel at the same
+     * power should show about the same speed. A wheel that is clearly slower is rubbing,
+     * has a tight belt/bearing, or has a tired motor.
+     */
     private void addWheelLine(int wheel, String configName, int port, String button) {
-        telemetry.addLine(String.format("[%s] %s (%s, port %d): power %.2f, encoder %d",
+        telemetry.addLine(String.format("[%s] %s (%s, port %d): power %.2f, encoder %d, speed %.0f t/s",
                 button, WHEEL_LABELS[wheel], configName, port,
-                motors[wheel].getPower(), motors[wheel].getCurrentPosition()));
+                motors[wheel].getPower(), motors[wheel].getCurrentPosition(), motors[wheel].getVelocity()));
     }
 
     /** Returns the index of the first "true" entry, or -1 if none are true. */

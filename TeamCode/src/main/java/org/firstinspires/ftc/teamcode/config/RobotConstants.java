@@ -101,6 +101,20 @@ public final class RobotConstants {
     // driving curves, adjust this between 1.0 and 1.2.
     public static final double STRAFE_CORRECTION = 1.1;
 
+    // VELOCITY CONTROL ("cruise control" for each wheel).
+    //   false = plain power: 0.5 means "half the battery's push". A wheel with more friction
+    //           or a weaker motor simply spins slower, so the robot drifts or turns when strafing.
+    //   true  = each motor uses its encoder to hold a SPEED: 0.5 means "half of top speed",
+    //           and the motor adds or removes push to keep that speed. All wheels match better.
+    // Needs working encoders on all four drive motors (we saw them count in Motor Test).
+    // Can also be flipped live in TeleOp with the BACK button, to compare.
+    public static final boolean DRIVE_VELOCITY_CONTROL = true;
+
+    // With velocity control on, we never ask for 100% speed: a weak motor can't go faster
+    // than its own top speed, so the strong ones must leave room to slow down and match it.
+    // 0.85 = top speed is 85% of the motor's max. Lower it if the robot still turns at full stick.
+    public static final double VELOCITY_CONTROL_HEADROOM = 0.85;
+
     // ---------------------------------------------------------------------------------------
     // ENCODER DRIVE AUTO (Step 3: drive a set distance, pause, drive back)
     // ---------------------------------------------------------------------------------------
