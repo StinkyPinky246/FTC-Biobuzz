@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v8 (coast stop, turn balance)";
+    private static final String VERSION = "Mecanum TeleOp v9 (BACK = per-wheel feedforward)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
@@ -48,7 +48,7 @@ public class MecanumTeleOp extends LinearOpMode {
             loopTimer.reset();
 
             if (gamepad1.back && !backWasPressed) {
-                drive.setVelocityControl(!drive.isVelocityControl());
+                drive.setFeedforward(!drive.isFeedforward());
             }
             backWasPressed = gamepad1.back;
 
@@ -140,7 +140,7 @@ public class MecanumTeleOp extends LinearOpMode {
             telemetry.addLine("D-pad LEFT = slow the BACK pair more, D-pad RIGHT = slow the FRONT pair more");
             telemetry.addLine("Hold LB + D-pad = tune TURN balance only (spin in place, watch which end drifts)");
             telemetry.addData("Stop mode", drive.isCoast() ? "COAST (left stick click for BRAKE)" : "BRAKE (left stick click for COAST)");
-            telemetry.addData("Velocity control", drive.isVelocityControl() ? "ON (BACK to turn off)" : "OFF (BACK to turn on)");
+            telemetry.addData("Per-wheel feedforward", drive.isFeedforward() ? "ON (BACK = old balance mode)" : "OFF (BACK to turn on)");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
             for (int i = 0; i < 4; i++) {
                 telemetry.addLine(String.format("[%s] %s (%s, port %d): power %5.2f  encoder %7d  speed %5.0f t/s",

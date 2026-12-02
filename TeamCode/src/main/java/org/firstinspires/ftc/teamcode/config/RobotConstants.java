@@ -54,11 +54,13 @@ public final class RobotConstants {
 
     public static final double WHEEL_SCALE_MIN = 0.01;
 
-    public static final boolean DRIVE_VELOCITY_CONTROL = false;
+    public static final String PINPOINT_NAME = "pinpoint";
 
-    public static final double[] WHEEL_TICKS_PER_REV = {1120.0, 1120.0, 1120.0, 1120.0};
+    public static final boolean DRIVE_FEEDFORWARD = false;
 
-    public static final double[] WHEEL_VELOCITY_F = {0.0, 0.0, 0.0, 0.0};
+    public static final double[] WHEEL_KS = {0.0, 0.0, 0.0, 0.0};
+
+    public static final double[] WHEEL_KV = {1.0 / 650.0, 1.0 / 650.0, 0.4 / 650.0, 0.4 / 650.0};
 
     public static final double DRIVE_MAX_MM_PER_S = 650.0;
 

@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.hardware;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 
@@ -12,7 +14,10 @@ public class DriveTrain {
     public final DcMotorEx backLeft;
     public final DcMotorEx backRight;
 
-    private boolean velocityControl = RobotConstants.DRIVE_VELOCITY_CONTROL;
+    private final VoltageSensor battery;
+    private final ElapsedTime voltageTimer = new ElapsedTime();
+    private double voltage = 12.0;
+    private boolean feedforward = RobotConstants.DRIVE_FEEDFORWARD;
     private boolean coast = false;
     private double frontScale = RobotConstants.FRONT_WHEEL_SCALE;
     private double backScale = RobotConstants.BACK_WHEEL_SCALE;
@@ -30,6 +35,9 @@ public class DriveTrain {
         backLeft.setDirection(RobotConstants.BACK_LEFT_DIRECTION);
         backRight.setDirection(RobotConstants.BACK_RIGHT_DIRECTION);
 
+        battery = hardwareMap.voltageSensor.iterator().next();
+        voltage = battery.getVoltage();
+
         setCoast(false);
         resetEncoders();
     }
@@ -44,13 +52,22 @@ public class DriveTrain {
                 Math.max(Math.abs(flMove + turn), Math.abs(frMove - turn)),
                 Math.max(Math.abs(blMove + turn), Math.abs(brMove - turn))));
 
-        if (velocityControl) {
+        if (feedforward) {
+            if (voltageTimer.seconds() > 0.25) {
+                voltage = Math.max(8.0, battery.getVoltage());
+                voltageTimer.reset();
+            }
             double[] wheel = {(flMove + turn) / biggest, (frMove - turn) / biggest,
                     (blMove + turn) / biggest, (brMove - turn) / biggest};
             DcMotorEx[] motors = allMotors();
             for (int i = 0; i < 4; i++) {
-                double ticksPerMm = RobotConstants.WHEEL_TICKS_PER_REV[i] / (Math.PI * RobotConstants.WHEEL_DIAMETER_MM);
-                motors[i].setVelocity(wheel[i] * RobotConstants.DRIVE_MAX_MM_PER_S * ticksPerMm);
+                double target = wheel[i] * RobotConstants.DRIVE_MAX_MM_PER_S;
+                double power = RobotConstants.WHEEL_KV[i] * target;
+                if (Math.abs(wheel[i]) > 0.01) {
+                    power += Math.signum(wheel[i]) * RobotConstants.WHEEL_KS[i];
+                }
+                power *= 12.0 / voltage;
+                motors[i].setPower(Math.max(-1.0, Math.min(1.0, power)));
             }
             return;
         }
@@ -63,22 +80,12 @@ public class DriveTrain {
         backRight.setPower((brMove * backScale - turn * turnBackScale) * limit);
     }
 
-    public void setVelocityControl(boolean on) {
-        velocityControl = on;
-        DcMotor.RunMode mode = on ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER;
-        DcMotorEx[] motors = allMotors();
-        for (int i = 0; i < 4; i++) {
-            motors[i].setMode(mode);
-            double f = RobotConstants.WHEEL_VELOCITY_F[i];
-            if (on && f > 0) {
-                double p = 0.1 * f;
-                motors[i].setVelocityPIDFCoefficients(p, 0.1 * p, 0.0, f);
-            }
-        }
+    public void setFeedforward(boolean on) {
+        feedforward = on;
     }
 
-    public boolean isVelocityControl() {
-        return velocityControl;
+    public boolean isFeedforward() {
+        return feedforward;
     }
 
     public void setCoast(boolean on) {
@@ -151,8 +158,8 @@ public class DriveTrain {
     public void resetEncoders() {
         for (DcMotorEx motor : allMotors()) {
             motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
-        setVelocityControl(velocityControl);
     }
 
     public DcMotorEx[] allMotors() {
