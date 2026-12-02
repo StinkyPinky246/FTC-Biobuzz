@@ -3,13 +3,14 @@ package org.firstinspires.ftc.teamcode.teleop;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v6 (front/back names fixed)";
+    private static final String VERSION = "Mecanum TeleOp v7 (smooth ramp, back scale 0.40)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
@@ -35,7 +36,15 @@ public class MecanumTeleOp extends LinearOpMode {
         boolean leftWasPressed = false;
         boolean rightWasPressed = false;
 
+        double rampForward = 0;
+        double rampStrafe = 0;
+        double rampTurn = 0;
+        ElapsedTime loopTimer = new ElapsedTime();
+
         while (opModeIsActive()) {
+            double dt = loopTimer.seconds();
+            loopTimer.reset();
+
             if (gamepad1.back && !backWasPressed) {
                 drive.setVelocityControl(!drive.isVelocityControl());
             }
@@ -86,8 +95,17 @@ public class MecanumTeleOp extends LinearOpMode {
                 strafe = deadzone(gamepad1.left_stick_x) * RobotConstants.STRAFE_CORRECTION;
                 turn = deadzone(gamepad1.right_stick_x);
                 double scale = slowMode ? RobotConstants.SLOW_MODE_SCALE : RobotConstants.TELEOP_MAX_POWER;
-                drive.drive(forward * scale, strafe * scale, turn * scale);
+                rampForward = ramp(rampForward, forward * scale, dt);
+                rampStrafe = ramp(rampStrafe, strafe * scale, dt);
+                rampTurn = ramp(rampTurn, turn * scale, dt);
+                drive.drive(rampForward, rampStrafe, rampTurn);
                 status = slowMode ? "Driving (SLOW)" : "Driving";
+            }
+
+            if (heldCount > 0 || gamepad1.dpad_up) {
+                rampForward = 0;
+                rampStrafe = 0;
+                rampTurn = 0;
             }
 
             telemetry.addLine(VERSION);
@@ -123,6 +141,17 @@ public class MecanumTeleOp extends LinearOpMode {
             return String.format("Balance: slowing BACK pair to %.2f (front %.2f) -> BACK_WHEEL_SCALE = %.2f", back, front, back);
         }
         return String.format("Balance: slowing FRONT pair to %.2f (back %.2f) -> FRONT_WHEEL_SCALE = %.2f", front, back, front);
+    }
+
+    private static double ramp(double current, double target, double dt) {
+        boolean slowingDown = Math.abs(target) < Math.abs(current) || target * current < 0;
+        double rate = slowingDown ? RobotConstants.DRIVE_DECEL_PER_S : RobotConstants.DRIVE_ACCEL_PER_S;
+        double maxStep = rate * dt;
+        double change = target - current;
+        if (Math.abs(change) <= maxStep) {
+            return target;
+        }
+        return current + Math.signum(change) * maxStep;
     }
 
     private static double deadzone(double value) {
