@@ -32,7 +32,7 @@ public final class RobotConstants {
 
     public static final double SLOW_MODE_SCALE = 0.35;
 
-    public static final double STICK_DEADZONE = 0.05;
+    public static final double STICK_DEADZONE = 0.08;
 
     public static final double STRAFE_CORRECTION = 1.1;
 
@@ -40,9 +40,15 @@ public final class RobotConstants {
 
     public static final double BACK_WHEEL_SCALE = 0.4;
 
+    public static final double TURN_FRONT_WHEEL_SCALE = 1.0;
+
+    public static final double TURN_BACK_WHEEL_SCALE = 0.4;
+
+    public static final boolean TELEOP_COAST_ON_RELEASE = true;
+
     public static final double DRIVE_ACCEL_PER_S = 3.0;
 
-    public static final double DRIVE_DECEL_PER_S = 2.0;
+    public static final double DRIVE_DECEL_PER_S = 1.5;
 
     public static final double WHEEL_SCALE_STEP = 0.02;
 

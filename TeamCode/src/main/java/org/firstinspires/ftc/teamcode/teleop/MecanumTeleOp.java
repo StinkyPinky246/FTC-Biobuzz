@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v7 (smooth ramp, back scale 0.40)";
+    private static final String VERSION = "Mecanum TeleOp v8 (coast stop, turn balance)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
@@ -25,6 +25,7 @@ public class MecanumTeleOp extends LinearOpMode {
     public void runOpMode() {
         DriveTrain drive = new DriveTrain(hardwareMap);
         DcMotorEx[] motors = drive.allMotors();
+        drive.setCoast(RobotConstants.TELEOP_COAST_ON_RELEASE);
 
         telemetry.addLine(VERSION);
         telemetry.addLine("Ready. Press START + A on the controller, then press START (play).");
@@ -35,6 +36,7 @@ public class MecanumTeleOp extends LinearOpMode {
         boolean backWasPressed = false;
         boolean leftWasPressed = false;
         boolean rightWasPressed = false;
+        boolean stickWasPressed = false;
 
         double rampForward = 0;
         double rampStrafe = 0;
@@ -50,13 +52,28 @@ public class MecanumTeleOp extends LinearOpMode {
             }
             backWasPressed = gamepad1.back;
 
+            if (gamepad1.left_stick_button && !stickWasPressed) {
+                drive.setCoast(!drive.isCoast());
+            }
+            stickWasPressed = gamepad1.left_stick_button;
+
+            boolean tuneTurn = gamepad1.left_bumper;
+
             if (gamepad1.dpad_left && !leftWasPressed) {
-                drive.setBalance(drive.getBalance() - RobotConstants.WHEEL_SCALE_STEP);
+                if (tuneTurn) {
+                    drive.setTurnBalance(drive.getTurnBalance() - RobotConstants.WHEEL_SCALE_STEP);
+                } else {
+                    drive.setBalance(drive.getBalance() - RobotConstants.WHEEL_SCALE_STEP);
+                }
             }
             leftWasPressed = gamepad1.dpad_left;
 
             if (gamepad1.dpad_right && !rightWasPressed) {
-                drive.setBalance(drive.getBalance() + RobotConstants.WHEEL_SCALE_STEP);
+                if (tuneTurn) {
+                    drive.setTurnBalance(drive.getTurnBalance() + RobotConstants.WHEEL_SCALE_STEP);
+                } else {
+                    drive.setBalance(drive.getBalance() + RobotConstants.WHEEL_SCALE_STEP);
+                }
             }
             rightWasPressed = gamepad1.dpad_right;
 
@@ -110,14 +127,19 @@ public class MecanumTeleOp extends LinearOpMode {
 
             telemetry.addLine(VERSION);
             telemetry.addLine(String.format(
-                    "Gamepad 1: LS x=%.2f y=%.2f RS x=%.2f | X=%b Y=%b A=%b B=%b | up=%b L=%b R=%b RB=%b BACK=%b",
+                    "Gamepad 1: LS x=%.2f y=%.2f RS x=%.2f | X=%b Y=%b A=%b B=%b | up=%b L=%b R=%b LB=%b RB=%b LS=%b BACK=%b",
                     gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x,
                     gamepad1.x, gamepad1.y, gamepad1.a, gamepad1.b,
                     gamepad1.dpad_up, gamepad1.dpad_left, gamepad1.dpad_right,
-                    gamepad1.right_bumper, gamepad1.back));
+                    gamepad1.left_bumper, gamepad1.right_bumper, gamepad1.left_stick_button, gamepad1.back));
             telemetry.addLine(status);
-            telemetry.addLine(balanceText(drive));
+            telemetry.addLine(balanceText("Drive", "BACK_WHEEL_SCALE", "FRONT_WHEEL_SCALE",
+                    drive.getFrontScale(), drive.getBackScale()));
+            telemetry.addLine(balanceText("Turn", "TURN_BACK_WHEEL_SCALE", "TURN_FRONT_WHEEL_SCALE",
+                    drive.getTurnFrontScale(), drive.getTurnBackScale()));
             telemetry.addLine("D-pad LEFT = slow the BACK pair more, D-pad RIGHT = slow the FRONT pair more");
+            telemetry.addLine("Hold LB + D-pad = tune TURN balance only (spin in place, watch which end drifts)");
+            telemetry.addData("Stop mode", drive.isCoast() ? "COAST (left stick click for BRAKE)" : "BRAKE (left stick click for COAST)");
             telemetry.addData("Velocity control", drive.isVelocityControl() ? "ON (BACK to turn off)" : "OFF (BACK to turn on)");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
             for (int i = 0; i < 4; i++) {
@@ -131,16 +153,14 @@ public class MecanumTeleOp extends LinearOpMode {
         drive.stop();
     }
 
-    private static String balanceText(DriveTrain drive) {
-        double front = drive.getFrontScale();
-        double back = drive.getBackScale();
+    private static String balanceText(String label, String backName, String frontName, double front, double back) {
         if (front >= 1.0 && back >= 1.0) {
-            return "Balance: even (front 1.00, back 1.00)";
+            return String.format("%s balance: even (front 1.00, back 1.00)", label);
         }
         if (back < 1.0) {
-            return String.format("Balance: slowing BACK pair to %.2f (front %.2f) -> BACK_WHEEL_SCALE = %.2f", back, front, back);
+            return String.format("%s balance: BACK pair %.2f (front %.2f) -> %s = %.2f", label, back, front, backName, back);
         }
-        return String.format("Balance: slowing FRONT pair to %.2f (back %.2f) -> FRONT_WHEEL_SCALE = %.2f", front, back, front);
+        return String.format("%s balance: FRONT pair %.2f (back %.2f) -> %s = %.2f", label, front, back, frontName, front);
     }
 
     private static double ramp(double current, double target, double dt) {

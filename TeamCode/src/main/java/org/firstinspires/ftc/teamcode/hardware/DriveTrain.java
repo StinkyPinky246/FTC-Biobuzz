@@ -13,8 +13,11 @@ public class DriveTrain {
     public final DcMotorEx backRight;
 
     private boolean velocityControl = RobotConstants.DRIVE_VELOCITY_CONTROL;
+    private boolean coast = false;
     private double frontScale = RobotConstants.FRONT_WHEEL_SCALE;
     private double backScale = RobotConstants.BACK_WHEEL_SCALE;
+    private double turnFrontScale = RobotConstants.TURN_FRONT_WHEEL_SCALE;
+    private double turnBackScale = RobotConstants.TURN_BACK_WHEEL_SCALE;
 
     public DriveTrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, RobotConstants.FRONT_LEFT_MOTOR);
@@ -27,24 +30,26 @@ public class DriveTrain {
         backLeft.setDirection(RobotConstants.BACK_LEFT_DIRECTION);
         backRight.setDirection(RobotConstants.BACK_RIGHT_DIRECTION);
 
-        for (DcMotorEx motor : allMotors()) {
-            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        }
+        setCoast(false);
         resetEncoders();
     }
 
     public void drive(double forward, double strafe, double turn) {
-        double fl = forward + strafe + turn;
-        double fr = forward - strafe - turn;
-        double bl = forward - strafe + turn;
-        double br = forward + strafe - turn;
+        double flMove = forward + strafe;
+        double frMove = forward - strafe;
+        double blMove = forward - strafe;
+        double brMove = forward + strafe;
 
-        double biggest = Math.max(1.0, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
-                Math.max(Math.abs(bl), Math.abs(br))));
+        double biggest = Math.max(1.0, Math.max(
+                Math.max(Math.abs(flMove + turn), Math.abs(frMove - turn)),
+                Math.max(Math.abs(blMove + turn), Math.abs(brMove - turn))));
 
-        double limit = velocityControl ? RobotConstants.VELOCITY_CONTROL_HEADROOM : 1.0;
+        double limit = (velocityControl ? RobotConstants.VELOCITY_CONTROL_HEADROOM : 1.0) / biggest;
 
-        setPowers(fl / biggest * limit, fr / biggest * limit, bl / biggest * limit, br / biggest * limit);
+        frontLeft.setPower((flMove * frontScale + turn * turnFrontScale) * limit);
+        frontRight.setPower((frMove * frontScale - turn * turnFrontScale) * limit);
+        backLeft.setPower((blMove * backScale + turn * turnBackScale) * limit);
+        backRight.setPower((brMove * backScale - turn * turnBackScale) * limit);
     }
 
     public void setVelocityControl(boolean on) {
@@ -57,6 +62,18 @@ public class DriveTrain {
 
     public boolean isVelocityControl() {
         return velocityControl;
+    }
+
+    public void setCoast(boolean on) {
+        coast = on;
+        DcMotor.ZeroPowerBehavior behavior = on ? DcMotor.ZeroPowerBehavior.FLOAT : DcMotor.ZeroPowerBehavior.BRAKE;
+        for (DcMotorEx motor : allMotors()) {
+            motor.setZeroPowerBehavior(behavior);
+        }
+    }
+
+    public boolean isCoast() {
+        return coast;
     }
 
     public void setPowers(double fl, double fr, double bl, double br) {
@@ -74,32 +91,40 @@ public class DriveTrain {
         return backScale;
     }
 
+    public double getTurnFrontScale() {
+        return turnFrontScale;
+    }
+
+    public double getTurnBackScale() {
+        return turnBackScale;
+    }
+
     public void setBackScale(double scale) {
-        backScale = Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
+        backScale = clampScale(scale);
     }
 
     public void setFrontScale(double scale) {
-        frontScale = Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
+        frontScale = clampScale(scale);
     }
 
     public double getBalance() {
-        if (backScale < 1.0) {
-            return -(1.0 - backScale);
-        }
-        return 1.0 - frontScale;
+        return balanceOf(frontScale, backScale);
     }
 
     public void setBalance(double balance) {
-        double limit = 1.0 - RobotConstants.WHEEL_SCALE_MIN;
-        balance = Math.round(balance * 100.0) / 100.0;
-        balance = Math.max(-limit, Math.min(limit, balance));
-        if (balance < 0) {
-            frontScale = 1.0;
-            backScale = 1.0 + balance;
-        } else {
-            frontScale = 1.0 - balance;
-            backScale = 1.0;
-        }
+        double[] scales = scalesFor(balance);
+        frontScale = scales[0];
+        backScale = scales[1];
+    }
+
+    public double getTurnBalance() {
+        return balanceOf(turnFrontScale, turnBackScale);
+    }
+
+    public void setTurnBalance(double balance) {
+        double[] scales = scalesFor(balance);
+        turnFrontScale = scales[0];
+        turnBackScale = scales[1];
     }
 
     public void stop() {
@@ -115,5 +140,26 @@ public class DriveTrain {
 
     public DcMotorEx[] allMotors() {
         return new DcMotorEx[] {frontLeft, frontRight, backLeft, backRight};
+    }
+
+    private static double clampScale(double scale) {
+        return Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
+    }
+
+    private static double balanceOf(double front, double back) {
+        if (back < 1.0) {
+            return -(1.0 - back);
+        }
+        return 1.0 - front;
+    }
+
+    private static double[] scalesFor(double balance) {
+        double limit = 1.0 - RobotConstants.WHEEL_SCALE_MIN;
+        balance = Math.round(balance * 100.0) / 100.0;
+        balance = Math.max(-limit, Math.min(limit, balance));
+        if (balance < 0) {
+            return new double[] {1.0, 1.0 + balance};
+        }
+        return new double[] {1.0 - balance, 1.0};
     }
 }
