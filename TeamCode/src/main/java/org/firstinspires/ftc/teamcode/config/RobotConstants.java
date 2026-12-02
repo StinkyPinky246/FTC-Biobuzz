@@ -56,7 +56,11 @@ public final class RobotConstants {
 
     public static final boolean DRIVE_VELOCITY_CONTROL = false;
 
-    public static final double VELOCITY_CONTROL_HEADROOM = 0.85;
+    public static final double[] WHEEL_TICKS_PER_REV = {1120.0, 1120.0, 1120.0, 1120.0};
+
+    public static final double[] WHEEL_VELOCITY_F = {0.0, 0.0, 0.0, 0.0};
+
+    public static final double DRIVE_MAX_MM_PER_S = 650.0;
 
     public static final double ENCODER_DRIVE_DISTANCE_MM = 600.0;
 

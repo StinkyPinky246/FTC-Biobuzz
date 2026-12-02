@@ -44,7 +44,18 @@ public class DriveTrain {
                 Math.max(Math.abs(flMove + turn), Math.abs(frMove - turn)),
                 Math.max(Math.abs(blMove + turn), Math.abs(brMove - turn))));
 
-        double limit = (velocityControl ? RobotConstants.VELOCITY_CONTROL_HEADROOM : 1.0) / biggest;
+        if (velocityControl) {
+            double[] wheel = {(flMove + turn) / biggest, (frMove - turn) / biggest,
+                    (blMove + turn) / biggest, (brMove - turn) / biggest};
+            DcMotorEx[] motors = allMotors();
+            for (int i = 0; i < 4; i++) {
+                double ticksPerMm = RobotConstants.WHEEL_TICKS_PER_REV[i] / (Math.PI * RobotConstants.WHEEL_DIAMETER_MM);
+                motors[i].setVelocity(wheel[i] * RobotConstants.DRIVE_MAX_MM_PER_S * ticksPerMm);
+            }
+            return;
+        }
+
+        double limit = 1.0 / biggest;
 
         frontLeft.setPower((flMove * frontScale + turn * turnFrontScale) * limit);
         frontRight.setPower((frMove * frontScale - turn * turnFrontScale) * limit);
@@ -55,8 +66,14 @@ public class DriveTrain {
     public void setVelocityControl(boolean on) {
         velocityControl = on;
         DcMotor.RunMode mode = on ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER;
-        for (DcMotorEx motor : allMotors()) {
-            motor.setMode(mode);
+        DcMotorEx[] motors = allMotors();
+        for (int i = 0; i < 4; i++) {
+            motors[i].setMode(mode);
+            double f = RobotConstants.WHEEL_VELOCITY_F[i];
+            if (on && f > 0) {
+                double p = 0.1 * f;
+                motors[i].setVelocityPIDFCoefficients(p, 0.1 * p, 0.0, f);
+            }
         }
     }
 
