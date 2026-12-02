@@ -91,10 +91,16 @@ def fmt(value, spec):
 
 def main(path):
     rows = load(path)
+    moved = any((num(r, "pos") or 0) != 0 or (num(r, "vel_pos") or 0) != 0 or (num(r, "vel_hub") or 0) != 0
+                for r in rows if r["kind"] in ("sweep", "stop"))
+    if not moved:
+        print("NO ENCODER DATA: every wheel read 0 ticks the whole run.")
+        print("The motors got power, but no encoder is reporting. Check the encoder cables.")
+        sys.exit(1)
     tpr = {w: DEFAULT_TPR for w in WHEELS}
     measured_tpr = False
     for r in rows:
-        if r["kind"] == "tpr":
+        if r["kind"] == "tpr" and (num(r, "value") or 0) > 0:
             tpr[r["wheel"]] = num(r, "value")
             measured_tpr = True
     tpm = {w: tpr[w] / (math.pi * WHEEL_DIAMETER_MM) for w in WHEELS}
