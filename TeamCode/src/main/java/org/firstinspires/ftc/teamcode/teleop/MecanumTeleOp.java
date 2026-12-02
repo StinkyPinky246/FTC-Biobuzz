@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v3 (wheel balance tuning)";
+    private static final String VERSION = "Mecanum TeleOp v4 (wheel balance + gamepad debug)";
 
     @Override
     public void runOpMode() {
@@ -51,6 +51,9 @@ public class MecanumTeleOp extends LinearOpMode {
             drive.drive(forward * scale, strafe * scale, turn * scale);
 
             telemetry.addLine(VERSION);
+            telemetry.addLine(String.format("Gamepad 1: LS x=%.2f y=%.2f  RS x=%.2f  RB=%b BACK=%b  dpad L=%b R=%b",
+                    gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x,
+                    gamepad1.right_bumper, gamepad1.back, gamepad1.dpad_left, gamepad1.dpad_right));
             telemetry.addData("Mode", slowMode ? "SLOW (right bumper held)" : "normal");
             telemetry.addData("Velocity control", drive.isVelocityControl()
                     ? "ON (wheels hold matching speeds)  - BACK to turn off"
