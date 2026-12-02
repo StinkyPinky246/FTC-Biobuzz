@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v5 (XYAB wheel test, front/back balance)";
+    private static final String VERSION = "Mecanum TeleOp v6 (front/back names fixed)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};

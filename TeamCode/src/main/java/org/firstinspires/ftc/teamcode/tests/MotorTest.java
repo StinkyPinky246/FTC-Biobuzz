@@ -16,7 +16,7 @@ public class MotorTest extends LinearOpMode {
 
     private static final String[] WHEEL_LABELS = {"Front-left", "Front-right", "Back-left", "Back-right"};
 
-    private static final String VERSION = "Motor Test v5 (shows wheel speed)";
+    private static final String VERSION = "Motor Test v6 (front/back names fixed)";
 
     private final DcMotorEx[] motors = new DcMotorEx[4];
 

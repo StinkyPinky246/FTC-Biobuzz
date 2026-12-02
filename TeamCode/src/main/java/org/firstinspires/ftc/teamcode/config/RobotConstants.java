@@ -5,15 +5,15 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 public final class RobotConstants {
     private RobotConstants() {}
 
-    public static final String FRONT_LEFT_MOTOR = "backLeft";
-    public static final String FRONT_RIGHT_MOTOR = "backRight";
-    public static final String BACK_LEFT_MOTOR = "frontLeft";
-    public static final String BACK_RIGHT_MOTOR = "frontRight";
+    public static final String FRONT_LEFT_MOTOR = "frontLeft";
+    public static final String FRONT_RIGHT_MOTOR = "frontRight";
+    public static final String BACK_LEFT_MOTOR = "backLeft";
+    public static final String BACK_RIGHT_MOTOR = "backRight";
 
-    public static final int FRONT_LEFT_PORT = 2;
-    public static final int FRONT_RIGHT_PORT = 3;
-    public static final int BACK_LEFT_PORT = 0;
-    public static final int BACK_RIGHT_PORT = 1;
+    public static final int FRONT_LEFT_PORT = 0;
+    public static final int FRONT_RIGHT_PORT = 1;
+    public static final int BACK_LEFT_PORT = 2;
+    public static final int BACK_RIGHT_PORT = 3;
 
     public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
     public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
