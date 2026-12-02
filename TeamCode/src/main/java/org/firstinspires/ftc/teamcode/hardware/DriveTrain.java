@@ -82,6 +82,26 @@ public class DriveTrain {
         frontScale = Math.max(RobotConstants.WHEEL_SCALE_MIN, Math.min(1.0, scale));
     }
 
+    public double getBalance() {
+        if (backScale < 1.0) {
+            return -(1.0 - backScale);
+        }
+        return 1.0 - frontScale;
+    }
+
+    public void setBalance(double balance) {
+        double limit = 1.0 - RobotConstants.WHEEL_SCALE_MIN;
+        balance = Math.round(balance * 100.0) / 100.0;
+        balance = Math.max(-limit, Math.min(limit, balance));
+        if (balance < 0) {
+            frontScale = 1.0;
+            backScale = 1.0 + balance;
+        } else {
+            frontScale = 1.0 - balance;
+            backScale = 1.0;
+        }
+    }
+
     public void stop() {
         setPowers(0, 0, 0, 0);
     }

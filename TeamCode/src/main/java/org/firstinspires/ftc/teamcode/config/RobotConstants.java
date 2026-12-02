@@ -42,7 +42,7 @@ public final class RobotConstants {
 
     public static final double WHEEL_SCALE_STEP = 0.02;
 
-    public static final double WHEEL_SCALE_MIN = 0.5;
+    public static final double WHEEL_SCALE_MIN = 0.01;
 
     public static final boolean DRIVE_VELOCITY_CONTROL = false;
 

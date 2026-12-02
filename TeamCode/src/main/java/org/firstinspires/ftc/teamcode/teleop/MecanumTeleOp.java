@@ -9,11 +9,21 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v4 (wheel balance + gamepad debug)";
+    private static final String VERSION = "Mecanum TeleOp v5 (XYAB wheel test, front/back balance)";
+
+    private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
+    private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
+    private static final String[] WHEEL_CONFIG_NAMES = {
+            RobotConstants.FRONT_LEFT_MOTOR, RobotConstants.FRONT_RIGHT_MOTOR,
+            RobotConstants.BACK_LEFT_MOTOR, RobotConstants.BACK_RIGHT_MOTOR};
+    private static final int[] WHEEL_PORTS = {
+            RobotConstants.FRONT_LEFT_PORT, RobotConstants.FRONT_RIGHT_PORT,
+            RobotConstants.BACK_LEFT_PORT, RobotConstants.BACK_RIGHT_PORT};
 
     @Override
     public void runOpMode() {
         DriveTrain drive = new DriveTrain(hardwareMap);
+        DcMotorEx[] motors = drive.allMotors();
 
         telemetry.addLine(VERSION);
         telemetry.addLine("Ready. Press START + A on the controller, then press START (play).");
@@ -32,49 +42,87 @@ public class MecanumTeleOp extends LinearOpMode {
             backWasPressed = gamepad1.back;
 
             if (gamepad1.dpad_left && !leftWasPressed) {
-                drive.setBackScale(drive.getBackScale() - RobotConstants.WHEEL_SCALE_STEP);
+                drive.setBalance(drive.getBalance() - RobotConstants.WHEEL_SCALE_STEP);
             }
             leftWasPressed = gamepad1.dpad_left;
 
             if (gamepad1.dpad_right && !rightWasPressed) {
-                drive.setBackScale(drive.getBackScale() + RobotConstants.WHEEL_SCALE_STEP);
+                drive.setBalance(drive.getBalance() + RobotConstants.WHEEL_SCALE_STEP);
             }
             rightWasPressed = gamepad1.dpad_right;
 
-            double forward = deadzone(-gamepad1.left_stick_y);
-            double strafe = deadzone(gamepad1.left_stick_x) * RobotConstants.STRAFE_CORRECTION;
-            double turn = deadzone(gamepad1.right_stick_x);
+            boolean[] held = {gamepad1.x, gamepad1.y, gamepad1.a, gamepad1.b};
+            int heldCount = 0;
+            int heldWheel = -1;
+            for (int i = 0; i < 4; i++) {
+                if (held[i]) {
+                    heldCount++;
+                    heldWheel = i;
+                }
+            }
 
+            String status;
             boolean slowMode = gamepad1.right_bumper;
-            double scale = slowMode ? RobotConstants.SLOW_MODE_SCALE : RobotConstants.TELEOP_MAX_POWER;
+            double forward = 0;
+            double strafe = 0;
+            double turn = 0;
 
-            drive.drive(forward * scale, strafe * scale, turn * scale);
+            if (heldCount == 1) {
+                double[] p = new double[4];
+                p[heldWheel] = RobotConstants.MOTOR_TEST_POWER;
+                drive.setPowers(p[0], p[1], p[2], p[3]);
+                status = String.format("WHEEL TEST [%s]: %s (config \"%s\", port %d) should spin FORWARD",
+                        WHEEL_BUTTONS[heldWheel], WHEEL_LABELS[heldWheel].trim(),
+                        WHEEL_CONFIG_NAMES[heldWheel], WHEEL_PORTS[heldWheel]);
+            } else if (heldCount > 1) {
+                drive.stop();
+                status = "WHEEL TEST: press only ONE of X, Y, A, B";
+            } else if (gamepad1.dpad_up) {
+                double p = RobotConstants.MOTOR_TEST_POWER;
+                drive.setPowers(p, p, p, p);
+                status = "WHEEL TEST: all four at the same power - compare speeds below";
+            } else {
+                forward = deadzone(-gamepad1.left_stick_y);
+                strafe = deadzone(gamepad1.left_stick_x) * RobotConstants.STRAFE_CORRECTION;
+                turn = deadzone(gamepad1.right_stick_x);
+                double scale = slowMode ? RobotConstants.SLOW_MODE_SCALE : RobotConstants.TELEOP_MAX_POWER;
+                drive.drive(forward * scale, strafe * scale, turn * scale);
+                status = slowMode ? "Driving (SLOW)" : "Driving";
+            }
 
             telemetry.addLine(VERSION);
-            telemetry.addLine(String.format("Gamepad 1: LS x=%.2f y=%.2f  RS x=%.2f  RB=%b BACK=%b  dpad L=%b R=%b",
+            telemetry.addLine(String.format(
+                    "Gamepad 1: LS x=%.2f y=%.2f RS x=%.2f | X=%b Y=%b A=%b B=%b | up=%b L=%b R=%b RB=%b BACK=%b",
                     gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x,
-                    gamepad1.right_bumper, gamepad1.back, gamepad1.dpad_left, gamepad1.dpad_right));
-            telemetry.addData("Mode", slowMode ? "SLOW (right bumper held)" : "normal");
-            telemetry.addData("Velocity control", drive.isVelocityControl()
-                    ? "ON (wheels hold matching speeds)  - BACK to turn off"
-                    : "OFF (plain power)  - BACK to turn on");
-            telemetry.addData("Back wheel scale", "%.2f  (D-pad left = lower, right = higher)", drive.getBackScale());
-            telemetry.addData("Front wheel scale", "%.2f", drive.getFrontScale());
-            telemetry.addLine("When strafing goes straight, put the back scale into RobotConstants.BACK_WHEEL_SCALE");
+                    gamepad1.x, gamepad1.y, gamepad1.a, gamepad1.b,
+                    gamepad1.dpad_up, gamepad1.dpad_left, gamepad1.dpad_right,
+                    gamepad1.right_bumper, gamepad1.back));
+            telemetry.addLine(status);
+            telemetry.addLine(balanceText(drive));
+            telemetry.addLine("D-pad LEFT = slow the BACK pair more, D-pad RIGHT = slow the FRONT pair more");
+            telemetry.addData("Velocity control", drive.isVelocityControl() ? "ON (BACK to turn off)" : "OFF (BACK to turn on)");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
-            addMotorLine("Front-left ", drive.frontLeft);
-            addMotorLine("Front-right", drive.frontRight);
-            addMotorLine("Back-left  ", drive.backLeft);
-            addMotorLine("Back-right ", drive.backRight);
+            for (int i = 0; i < 4; i++) {
+                telemetry.addLine(String.format("[%s] %s (%s, port %d): power %5.2f  encoder %7d  speed %5.0f t/s",
+                        WHEEL_BUTTONS[i], WHEEL_LABELS[i], WHEEL_CONFIG_NAMES[i], WHEEL_PORTS[i],
+                        motors[i].getPower(), motors[i].getCurrentPosition(), motors[i].getVelocity()));
+            }
             telemetry.update();
         }
 
         drive.stop();
     }
 
-    private void addMotorLine(String label, DcMotorEx motor) {
-        telemetry.addData(label, "power %5.2f   encoder %7d   speed %5.0f t/s",
-                motor.getPower(), motor.getCurrentPosition(), motor.getVelocity());
+    private static String balanceText(DriveTrain drive) {
+        double front = drive.getFrontScale();
+        double back = drive.getBackScale();
+        if (front >= 1.0 && back >= 1.0) {
+            return "Balance: even (front 1.00, back 1.00)";
+        }
+        if (back < 1.0) {
+            return String.format("Balance: slowing BACK pair to %.2f (front %.2f) -> BACK_WHEEL_SCALE = %.2f", back, front, back);
+        }
+        return String.format("Balance: slowing FRONT pair to %.2f (back %.2f) -> FRONT_WHEEL_SCALE = %.2f", front, back, front);
     }
 
     private static double deadzone(double value) {
