@@ -155,6 +155,13 @@ def main(path):
         return sum(vals) / len(vals) if vals else 0.0
 
     if pods_alive:
+        fwd_on_x = abs(mean_of("forward", "vx") - mean_of("backward", "vx"))
+        fwd_on_y = abs(mean_of("forward", "vy") - mean_of("backward", "vy"))
+        if fwd_on_y > fwd_on_x:
+            for m in data:
+                m["vx"], m["vy"] = m["vy"], m["vx"]
+            print("   PODS SWAPPED: driving forward moves the Y pod and strafing moves the X pod.")
+            print("   Swap the two pod cables on the Pinpoint (or the X/Y setup) before Pedro.")
         sx = 1.0 if mean_of("forward", "vx") - mean_of("backward", "vx") >= 0 else -1.0
         sy = 1.0 if mean_of("strafe_left", "vy") - mean_of("strafe_right", "vy") >= 0 else -1.0
         for m in data:

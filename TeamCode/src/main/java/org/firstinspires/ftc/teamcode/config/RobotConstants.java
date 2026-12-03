@@ -34,7 +34,7 @@ public final class RobotConstants {
 
     public static final double STICK_DEADZONE = 0.08;
 
-    public static final double STRAFE_CORRECTION = 1.1;
+    public static final double STRAFE_CORRECTION = 1.48;
 
     public static final double FRONT_WHEEL_SCALE = 1.0;
 
@@ -44,7 +44,7 @@ public final class RobotConstants {
 
     public static final double TURN_BACK_WHEEL_SCALE = 0.4;
 
-    public static final boolean TELEOP_COAST_ON_RELEASE = true;
+    public static final boolean TELEOP_COAST_ON_RELEASE = false;
 
     public static final double DRIVE_ACCEL_PER_S = 3.0;
 
@@ -56,13 +56,13 @@ public final class RobotConstants {
 
     public static final String PINPOINT_NAME = "pinpoint";
 
-    public static final boolean DRIVE_FEEDFORWARD = false;
+    public static final boolean DRIVE_FEEDFORWARD = true;
 
-    public static final double[] WHEEL_KS = {0.0, 0.0, 0.0, 0.0};
+    public static final double[] WHEEL_KS = {0.0240, 0.0, 0.0375, 0.0363};
 
-    public static final double[] WHEEL_KV = {1.0 / 650.0, 1.0 / 650.0, 0.4 / 650.0, 0.4 / 650.0};
+    public static final double[] WHEEL_KV = {0.0016508, 0.0013986, 0.0005588, 0.0005946};
 
-    public static final double DRIVE_MAX_MM_PER_S = 650.0;
+    public static final double DRIVE_MAX_MM_PER_S = 530.0;
 
     public static final double ENCODER_DRIVE_DISTANCE_MM = 600.0;
 
