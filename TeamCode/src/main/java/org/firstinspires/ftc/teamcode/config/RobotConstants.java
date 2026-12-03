@@ -34,7 +34,7 @@ public final class RobotConstants {
 
     public static final double STICK_DEADZONE = 0.08;
 
-    public static final double STRAFE_CORRECTION = 1.47;
+    public static final double STRAFE_CORRECTION = 1.49;
 
     public static final double FRONT_WHEEL_SCALE = 1.0;
 
@@ -58,11 +58,11 @@ public final class RobotConstants {
 
     public static final boolean DRIVE_FEEDFORWARD = true;
 
-    public static final double[] WHEEL_KS = {0.0051, 0.0051, 0.0366, 0.0366};
+    public static final double[] WHEEL_KS = {0.0445, 0.0445, 0.0474, 0.0474};
 
-    public static final double[] WHEEL_KV = {0.0015221, 0.0015221, 0.0005790, 0.0005790};
+    public static final double[] WHEEL_KV = {0.0014365, 0.0014365, 0.0005761, 0.0005761};
 
-    public static final double DRIVE_MAX_MM_PER_S = 590.0;
+    public static final double DRIVE_MAX_MM_PER_S = 600.0;
 
     public static final boolean HEADING_HOLD = true;
 

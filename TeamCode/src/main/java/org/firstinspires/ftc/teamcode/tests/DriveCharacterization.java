@@ -21,7 +21,7 @@ import java.util.Locale;
 
 @TeleOp(name = "Drive Characterization", group = "Tests")
 public class DriveCharacterization extends LinearOpMode {
-    private static final String VERSION = "Drive Characterization v2 (about 4.5 min)";
+    private static final String VERSION = "Drive Characterization v3 (about 4.5 min)";
     private static final String HEADER = "seg,motion,stop_mode,phase,p_fl,p_fr,p_bl,p_br,voltage,t,enc_x,enc_y,heading_rad,status,pass";
 
     private static final String[] MOTIONS = {"forward", "backward", "strafe_right", "strafe_left", "turn_right", "turn_left"};
@@ -86,6 +86,18 @@ public class DriveCharacterization extends LinearOpMode {
             telemetry.addLine("If it gets near a wall or object: press STOP, move it to the middle, run again.");
             telemetry.addLine("Press X to start.");
             telemetry.update();
+        }
+
+        ElapsedTime settle = new ElapsedTime();
+        while (opModeIsActive() && settle.seconds() < 1.0) {
+            telemetry.addLine(VERSION);
+            telemetry.addLine("Calibrating gyro - do not touch the robot...");
+            telemetry.update();
+        }
+        pinpoint.recalibrateIMU();
+        settle.reset();
+        while (opModeIsActive() && settle.seconds() < 0.5) {
+            idle();
         }
 
         for (pass = 1; pass <= PASSES && opModeIsActive(); pass++) {

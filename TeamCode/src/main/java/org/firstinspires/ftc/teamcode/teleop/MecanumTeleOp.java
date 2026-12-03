@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v11 (pair-matched feedforward + heading hold)";
+    private static final String VERSION = "Mecanum TeleOp v12 (8 min fit, gyro recal at START)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
@@ -47,6 +47,15 @@ public class MecanumTeleOp extends LinearOpMode {
         telemetry.update();
 
         waitForStart();
+
+        if (pinpoint != null) {
+            telemetry.addLine(VERSION);
+            telemetry.addLine("Calibrating gyro - keep the robot still...");
+            telemetry.update();
+            pinpoint.recalibrateIMU();
+            sleep(400);
+            pinpoint.update();
+        }
 
         boolean backWasPressed = false;
         boolean leftWasPressed = false;

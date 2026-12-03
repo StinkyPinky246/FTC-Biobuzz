@@ -56,7 +56,23 @@ def load_segments(path):
     return segs, meta
 
 
-def measure(segs, meta):
+def gyro_bias(segs):
+    rates = []
+    for s in segs:
+        tail = [x for x in segs[s]["stop"] if x[0] >= 0.45]
+        if len(tail) < 5:
+            continue
+        dt = tail[-1][0] - tail[0][0]
+        pod = math.hypot(tail[-1][1] - tail[0][1], tail[-1][2] - tail[0][2]) / POD_TICKS_PER_MM
+        if dt > 0.2 and pod < 2.0:
+            rates.append((tail[-1][3] - tail[0][3]) / dt)
+    if not rates:
+        return 0.0, 0
+    rates.sort()
+    return rates[len(rates) // 2], len(rates)
+
+
+def measure(segs, meta, bias):
     out = []
     for s in sorted(segs):
         drive = segs[s]["drive"]
@@ -67,31 +83,36 @@ def measure(segs, meta):
         ts = [x[0] for x in rows]
         vx = slope(ts, [x[1] for x in rows]) / POD_TICKS_PER_MM
         vy = slope(ts, [x[2] for x in rows]) / POD_TICKS_PER_MM
-        w = slope(ts, [x[3] for x in rows])
+        w = slope(ts, [x[3] for x in rows]) - bias
         stop = segs[s]["stop"]
-        dpsi = math.degrees(stop[-1][3] - stop[0][3]) if len(stop) > 1 else 0.0
+        dpsi = math.degrees(stop[-1][3] - stop[0][3] - bias * (stop[-1][0] - stop[0][0])) if len(stop) > 1 else 0.0
         peak_w = 0.0
         for a, b in zip(stop, stop[1:]):
             if b[0] > a[0]:
-                peak_w = max(peak_w, abs(b[3] - a[3]) / (b[0] - a[0]))
+                peak_w = max(peak_w, abs((b[3] - a[3]) / (b[0] - a[0]) - bias))
         out.append(dict(meta[s], seg=s, vx=vx, vy=vy, w=w, stop_dpsi=dpsi, stop_peak_w=math.degrees(peak_w)))
     return out
 
 
-def raw_rows(m, eta, radius):
+def raw_rows(m, eta, radius, alpha=0.0):
     pe = [p * m["v"] / NOMINAL_V for p in m["p"]]
     sg = [(p > 0) - (p < 0) for p in m["p"]]
     rx = [KX[i] * pe[i] for i in range(4)] + [-KX[i] * sg[i] for i in range(4)] + [0.0, -m["w"]]
     ry = [eta * KY[i] * pe[i] for i in range(4)] + [-eta * KY[i] * sg[i] for i in range(4)] + [m["w"], 0.0]
     rw = [KW[i] * pe[i] for i in range(4)] + [-KW[i] * sg[i] for i in range(4)] + [0.0, 0.0]
-    return [(rx, m["vx"], 0), (ry, m["vy"], 1), (rw, radius * m["w"], 2)]
+    ca, sa = math.cos(alpha), math.sin(alpha)
+    vx = ca * m["vx"] + sa * m["vy"]
+    vy = -sa * m["vx"] + ca * m["vy"]
+    rx[9] = -m["w"]
+    ry[8] = m["w"]
+    return [(rx, vx, 0), (ry, vy, 1), (rw, radius * m["w"], 2)]
 
 
-def fit(data, eta, radius, model):
+def fit(data, eta, radius, model, alpha=0.0):
     n = model["n"]
     eqs = []
     for m in data:
-        for row, y, k in raw_rows(m, eta, radius):
+        for row, y, k in raw_rows(m, eta, radius, alpha):
             r = [0.0] * n
             for j, v in enumerate(row):
                 r[model["cols"][j]] += v
@@ -113,18 +134,21 @@ def fit(data, eta, radius, model):
 
 
 def search(data, model):
-    best = (float("inf"), None, None, None)
-    etas = [0.4 + 0.05 * i for i in range(19)]
-    radii = [80 + 20 * i for i in range(22)]
+    best = (float("inf"), None, None, None, 0.0)
+    etas = [0.4 + 0.05 * i for i in range(17)]
+    radii = [120 + 20 * i for i in range(16)]
+    alphas = [math.radians(-15 + 3 * i) for i in range(11)]
     for _ in range(3):
-        for eta in etas:
-            for radius in radii:
-                theta, sse, _ = fit(data, eta, radius, model)
-                if sse < best[0]:
-                    best = (sse, theta, eta, radius)
-        de, dr = etas[1] - etas[0], radii[1] - radii[0]
-        etas = [best[2] - de + de * i / 5 for i in range(11)]
-        radii = [best[3] - dr + dr * i / 5 for i in range(11)]
+        for alpha in alphas:
+            for eta in etas:
+                for radius in radii:
+                    theta, sse, _ = fit(data, eta, radius, model, alpha)
+                    if sse < best[0]:
+                        best = (sse, theta, eta, radius, alpha)
+        de, dr, da = etas[1] - etas[0], radii[1] - radii[0], alphas[1] - alphas[0]
+        etas = [best[2] - de + de * i / 3 for i in range(7)]
+        radii = [best[3] - dr + dr * i / 3 for i in range(7)]
+        alphas = [best[4] - da + da * i / 3 for i in range(7)]
     return best
 
 
@@ -159,16 +183,26 @@ def channel_stats(eqs, theta):
     return out
 
 
-def main(path):
-    segs, meta = load_segments(path)
-    data = measure(segs, meta)
+def main(paths):
     print("=" * 78)
-    print("DRIVE CHARACTERIZATION  " + path)
+    print("DRIVE CHARACTERIZATION  " + ", ".join(paths))
     print("=" * 78)
+    data = []
+    total_s = 0.0
+    print("\n0) Gyro drift while the robot is still (subtracted before fitting)")
+    for k, path in enumerate(paths):
+        segs, meta = load_segments(path)
+        bias, n_still = gyro_bias(segs)
+        flag = "  <-- BAD IMU CALIBRATION (robot moved at INIT)" if abs(math.degrees(bias)) > 0.5 else ""
+        print("   run %d: %+.2f deg/s from %d still moments%s" % (k + 1, math.degrees(bias), n_still, flag))
+        for m in measure(segs, meta, bias):
+            m["seg"] += 1000 * k
+            m["run"] = k + 1
+            data.append(m)
+        total_s += sum(segs[s]["drive"][-1][0] + (segs[s]["stop"][-1][0] if segs[s]["stop"] else 0) for s in segs)
     if not data:
         print("No usable segments.")
         sys.exit(1)
-    total_s = sum(segs[s]["drive"][-1][0] + (segs[s]["stop"][-1][0] if segs[s]["stop"] else 0) for s in segs)
 
     pods_alive = any(abs(m["vx"]) > 5 or abs(m["vy"]) > 5 for m in data)
     gyro_alive = any(abs(m["w"]) > 0.05 for m in data)
@@ -200,14 +234,14 @@ def main(path):
               % (m["seg"], m["pass"], m["motion"], m["stop_mode"], m["p"][0], m["p"][1], m["p"][2], m["p"][3],
                  m["vx"], m["vy"], math.degrees(m["w"])))
 
-    sse_t, th_t, eta, radius = search(data, TIED)
-    sse_f, th_f, eta_f, radius_f = search(data, FREE)
+    sse_t, th_t, eta, radius, alpha = search(data, TIED)
+    sse_f, th_f, eta_f, radius_f, alpha_f = search(data, FREE)
     n_eq = 3 * len(data)
-    bic_t = n_eq * math.log(sse_t / n_eq) + (TIED["n"] + 2) * math.log(n_eq)
-    bic_f = n_eq * math.log(sse_f / n_eq) + (FREE["n"] + 2) * math.log(n_eq)
+    bic_t = n_eq * math.log(sse_t / n_eq) + (TIED["n"] + 3) * math.log(n_eq)
+    bic_f = n_eq * math.log(sse_f / n_eq) + (FREE["n"] + 3) * math.log(n_eq)
     g, c, ox, oy = expand(th_t, TIED)
     gf, cf, _, _ = expand(th_f, FREE)
-    _, _, eqs = fit(data, eta, radius, TIED)
+    _, _, eqs = fit(data, eta, radius, TIED, alpha)
     stats = channel_stats(eqs, th_t)
 
     print("\n3) Model: wheel speed u = g*(power*V/12) - c*sign(power), FL=FR and BL=BR (same motors per pair)")
@@ -217,7 +251,8 @@ def main(path):
     print("   BACK pair:  g = %7.1f mm/s per unit power, c = %5.1f mm/s (starts moving at power %.3f)"
           % (g[2], c[2], c[2] / g[2]))
     print("   back/front speed ratio = %.3f" % (g[2] / g[0]))
-    print("   strafe efficiency eta = %.3f   turn radius R = %.0f mm" % (eta, radius))
+    print("   strafe efficiency eta = %.3f   turn radius R = %.0f mm   pods turned %+.1f deg from square"
+          % (eta, radius, math.degrees(alpha)))
     print("   Pinpoint: X pod %.0f mm %s of center, Y pod %.0f mm %s center"
           % (abs(oy), "left" if oy >= 0 else "right", abs(ox), "in front of" if ox >= 0 else "behind"))
     for k, name in enumerate(["vx", "vy", "R*w"]):
@@ -230,14 +265,14 @@ def main(path):
           "pairs match: left/right differences are noise" if bic_t <= bic_f + 6 else
           "data says left/right really differ (check wheels, rollers, gearboxes)"))
 
-    passes = sorted(set(m["pass"] for m in data))
-    if len(passes) > 1:
-        print("\n5) Repeatability (each pass fitted on its own)")
-        for p in passes:
-            sub = [m for m in data if m["pass"] == p]
-            th, _, _ = fit(sub, eta, radius, TIED)
+    groups = sorted(set((m["run"], m["pass"]) for m in data))
+    if len(groups) > 1:
+        print("\n5) Repeatability (each run and pass fitted on its own)")
+        for run, p in groups:
+            sub = [m for m in data if m["run"] == run and m["pass"] == p]
+            th, _, _ = fit(sub, eta, radius, TIED, alpha)
             if th:
-                print("   pass %d: g_front %7.1f  g_back %7.1f  ratio %.3f" % (p, th[0], th[1], th[1] / th[0]))
+                print("   run %d pass %d: g_front %7.1f  g_back %7.1f  ratio %.3f" % (run, p, th[0], th[1], th[1] / th[0]))
 
     top_low = [g[i] * LOW_V / NOMINAL_V - c[i] for i in range(4)]
     common = math.floor(MARGIN * min(top_low) / 10.0) * 10.0
@@ -281,7 +316,7 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("usage: python3 tools/drive_char.py <drive_char_*.csv>")
+    if len(sys.argv) < 2:
+        print("usage: python3 tools/drive_char.py <drive_char_*.csv> [more runs ...]")
         sys.exit(2)
-    main(sys.argv[1])
+    main(sys.argv[1:])
