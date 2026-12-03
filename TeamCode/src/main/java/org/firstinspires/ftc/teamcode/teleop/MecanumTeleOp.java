@@ -1,16 +1,18 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v10 (measured per-wheel feedforward)";
+    private static final String VERSION = "Mecanum TeleOp v11 (pair-matched feedforward + heading hold)";
 
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final String[] WHEEL_BUTTONS = {"X", "Y", "A", "B"};
@@ -27,7 +29,20 @@ public class MecanumTeleOp extends LinearOpMode {
         DcMotorEx[] motors = drive.allMotors();
         drive.setCoast(RobotConstants.TELEOP_COAST_ON_RELEASE);
 
+        GoBildaPinpointDriver pinpoint = null;
+        try {
+            pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, RobotConstants.PINPOINT_NAME);
+            pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+            pinpoint.resetPosAndIMU();
+        } catch (IllegalArgumentException e) {
+            pinpoint = null;
+        }
+        boolean headingHold = RobotConstants.HEADING_HOLD && pinpoint != null;
+        boolean headingLocked = false;
+        double targetHeading = 0;
+
         telemetry.addLine(VERSION);
+        telemetry.addLine(pinpoint == null ? "WARNING: no Pinpoint found, heading hold off" : "Pinpoint found. Keep the robot still until START.");
         telemetry.addLine("Ready. Press START + A on the controller, then press START (play).");
         telemetry.update();
 
@@ -37,6 +52,7 @@ public class MecanumTeleOp extends LinearOpMode {
         boolean leftWasPressed = false;
         boolean rightWasPressed = false;
         boolean stickWasPressed = false;
+        boolean rightStickWasPressed = false;
 
         double rampForward = 0;
         double rampStrafe = 0;
@@ -56,6 +72,21 @@ public class MecanumTeleOp extends LinearOpMode {
                 drive.setCoast(!drive.isCoast());
             }
             stickWasPressed = gamepad1.left_stick_button;
+
+            if (gamepad1.right_stick_button && !rightStickWasPressed && pinpoint != null) {
+                headingHold = !headingHold;
+                headingLocked = false;
+            }
+            rightStickWasPressed = gamepad1.right_stick_button;
+
+            double heading = 0;
+            double headingRate = 0;
+            if (pinpoint != null) {
+                pinpoint.update();
+                heading = pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS);
+                headingRate = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.RADIANS);
+            }
+            double correction = 0;
 
             boolean tuneTurn = gamepad1.left_bumper;
 
@@ -115,7 +146,23 @@ public class MecanumTeleOp extends LinearOpMode {
                 rampForward = ramp(rampForward, forward * scale, dt);
                 rampStrafe = ramp(rampStrafe, strafe * scale, dt);
                 rampTurn = ramp(rampTurn, turn * scale, dt);
-                drive.drive(rampForward, rampStrafe, rampTurn);
+
+                if (!headingHold || turn != 0 || Math.abs(rampTurn) > 0.02) {
+                    headingLocked = false;
+                } else if (!headingLocked && Math.abs(headingRate) < RobotConstants.HEADING_LOCK_RATE) {
+                    headingLocked = true;
+                    targetHeading = heading;
+                }
+                boolean translating = Math.abs(rampForward) + Math.abs(rampStrafe) > 0.02;
+                if (headingLocked && translating) {
+                    double error = targetHeading - heading;
+                    correction = -RobotConstants.HEADING_KP * error + RobotConstants.HEADING_KD * headingRate;
+                    correction = Math.max(-RobotConstants.HEADING_MAX_CORRECTION,
+                            Math.min(RobotConstants.HEADING_MAX_CORRECTION, correction));
+                } else if (headingLocked) {
+                    targetHeading = heading;
+                }
+                drive.drive(rampForward, rampStrafe, rampTurn + correction);
                 status = slowMode ? "Driving (SLOW)" : "Driving";
             }
 
@@ -140,12 +187,16 @@ public class MecanumTeleOp extends LinearOpMode {
             telemetry.addLine("D-pad LEFT = slow the BACK pair more, D-pad RIGHT = slow the FRONT pair more");
             telemetry.addLine("Hold LB + D-pad = tune TURN balance only (spin in place, watch which end drifts)");
             telemetry.addData("Stop mode", drive.isCoast() ? "COAST (left stick click for BRAKE)" : "BRAKE (left stick click for COAST)");
+            telemetry.addData("Heading hold", pinpoint == null ? "NO PINPOINT"
+                    : (headingHold ? (headingLocked ? "ON, locked" : "ON, free (turning)") : "OFF") + " (right stick click)");
+            telemetry.addData("Heading", "%.1f deg  target %.1f  correction %.3f",
+                    Math.toDegrees(heading), Math.toDegrees(targetHeading), correction);
             telemetry.addData("Per-wheel feedforward", drive.isFeedforward() ? "ON (BACK = old balance mode)" : "OFF (BACK to turn on)");
             telemetry.addData("Sticks", "forward %.2f  strafe %.2f  turn %.2f", forward, strafe, turn);
             for (int i = 0; i < 4; i++) {
-                telemetry.addLine(String.format("[%s] %s (%s, port %d): power %5.2f  encoder %7d  speed %5.0f t/s",
+                telemetry.addLine(String.format("[%s] %s (%s, port %d): power %5.2f",
                         WHEEL_BUTTONS[i], WHEEL_LABELS[i], WHEEL_CONFIG_NAMES[i], WHEEL_PORTS[i],
-                        motors[i].getPower(), motors[i].getCurrentPosition(), motors[i].getVelocity()));
+                        motors[i].getPower()));
             }
             telemetry.update();
         }

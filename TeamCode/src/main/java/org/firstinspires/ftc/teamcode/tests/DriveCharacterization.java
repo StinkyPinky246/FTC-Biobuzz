@@ -21,8 +21,8 @@ import java.util.Locale;
 
 @TeleOp(name = "Drive Characterization", group = "Tests")
 public class DriveCharacterization extends LinearOpMode {
-    private static final String VERSION = "Drive Characterization v1";
-    private static final String HEADER = "seg,motion,stop_mode,phase,p_fl,p_fr,p_bl,p_br,voltage,t,enc_x,enc_y,heading_rad,status";
+    private static final String VERSION = "Drive Characterization v2 (about 4.5 min)";
+    private static final String HEADER = "seg,motion,stop_mode,phase,p_fl,p_fr,p_bl,p_br,voltage,t,enc_x,enc_y,heading_rad,status,pass";
 
     private static final String[] MOTIONS = {"forward", "backward", "strafe_right", "strafe_left", "turn_right", "turn_left"};
     private static final double[][] PATTERNS = {
@@ -32,11 +32,14 @@ public class DriveCharacterization extends LinearOpMode {
             {-1, 1, 1, -1},
             {1, -1, 1, -1},
             {-1, 1, -1, 1}};
-    private static final double[] BALANCED_LEVELS = {0.3, 0.5, 0.7};
-    private static final double RAW_LEVEL = 0.25;
-    private static final double BRAKE_LEVEL = 0.5;
-    private static final double DRIVE_S = 0.9;
+    private static final double[] LEVELS = {0.25, 0.40, 0.55};
+    private static final double[] BACK_RATIOS = {0.30, 0.45, 0.60};
+    private static final double BRAKE_LEVEL = 0.40;
+    private static final double BRAKE_RATIO = 0.45;
+    private static final int PASSES = 2;
+    private static final double DRIVE_S = 1.4;
     private static final double STOP_S = 0.8;
+    private static final int TOTAL_SEGMENTS = PASSES * (LEVELS.length * BACK_RATIOS.length + 1) * 6;
 
     private DcMotorEx[] motors;
     private DriveTrain drive;
@@ -44,6 +47,7 @@ public class DriveCharacterization extends LinearOpMode {
     private VoltageSensor battery;
     private final List<String> rows = new ArrayList<>();
     private int segment = 0;
+    private int pass = 0;
     private String phase = "starting";
 
     @Override
@@ -62,8 +66,7 @@ public class DriveCharacterization extends LinearOpMode {
             pinpoint.update();
             telemetry.addLine(VERSION);
             telemetry.addLine("Robot ON THE FLOOR in the middle of a clear 2 m x 2 m space.");
-            telemetry.addLine("Check: push the robot forward by hand -> X pod changes.");
-            telemetry.addLine("Slide it sideways by hand -> Y pod changes. Spin it -> heading changes.");
+            telemetry.addLine("Push forward by hand -> a pod changes. Slide sideways -> the other pod changes.");
             telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
             telemetry.addData("X pod ticks", pinpoint.getEncoderX());
             telemetry.addData("Y pod ticks", pinpoint.getEncoderY());
@@ -77,21 +80,24 @@ public class DriveCharacterization extends LinearOpMode {
 
         String fileName = "drive_char_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
 
-        phase = "waiting for X";
         while (opModeIsActive() && !gamepad1.x) {
             telemetry.addLine(VERSION);
-            telemetry.addLine("HANDS OFF. Stand back. The robot will drive, strafe and spin for about 60 s.");
-            telemetry.addLine("Press X to start. Press STOP on the Driver Hub to abort any time.");
+            telemetry.addLine("HANDS OFF. Stand back. About 4.5 minutes of driving, strafing and spinning.");
+            telemetry.addLine("If it gets near a wall or object: press STOP, move it to the middle, run again.");
+            telemetry.addLine("Press X to start.");
             telemetry.update();
         }
 
-        drive.setCoast(true);
-        for (double level : BALANCED_LEVELS) {
-            runBlock(level, RobotConstants.FRONT_WHEEL_SCALE, RobotConstants.BACK_WHEEL_SCALE, "coast");
+        for (pass = 1; pass <= PASSES && opModeIsActive(); pass++) {
+            drive.setCoast(true);
+            for (double level : LEVELS) {
+                for (double ratio : BACK_RATIOS) {
+                    runBlock(level, ratio, "coast");
+                }
+            }
+            drive.setCoast(false);
+            runBlock(BRAKE_LEVEL, BRAKE_RATIO, "brake");
         }
-        runBlock(RAW_LEVEL, 1.0, 1.0, "coast");
-        drive.setCoast(false);
-        runBlock(BRAKE_LEVEL, RobotConstants.FRONT_WHEEL_SCALE, RobotConstants.BACK_WHEEL_SCALE, "brake");
         drive.setCoast(true);
         setPowers(new double[4]);
 
@@ -102,31 +108,29 @@ public class DriveCharacterization extends LinearOpMode {
             telemetry.addLine(VERSION);
             telemetry.addLine(saved ? "DONE. Data saved:" : "SAVE FAILED:");
             telemetry.addLine(log.path());
-            telemetry.addData("Segments", segment);
-            telemetry.addData("Rows", rows.size());
+            telemetry.addData("Segments", "%d of %d", segment, TOTAL_SEGMENTS);
             telemetry.addLine("Press STOP, then plug the Control Hub into the laptop.");
             telemetry.update();
         }
     }
 
-    private void runBlock(double level, double frontScale, double backScale, String stopMode) {
+    private void runBlock(double level, double backRatio, String stopMode) {
         for (int m = 0; m < MOTIONS.length; m++) {
             if (!opModeIsActive()) {
                 return;
             }
             double[] p = new double[4];
             for (int i = 0; i < 4; i++) {
-                double scale = i < 2 ? frontScale : backScale;
-                p[i] = PATTERNS[m][i] * level * scale;
+                p[i] = PATTERNS[m][i] * level * (i < 2 ? 1.0 : backRatio);
             }
             segment++;
-            phase = String.format(Locale.US, "%s at %.2f (%s)", MOTIONS[m], level, stopMode);
+            phase = String.format(Locale.US, "pass %d: %s front %.2f back %.2f (%s)",
+                    pass, MOTIONS[m], level, level * backRatio, stopMode);
             double volts = battery.getVoltage();
 
             setPowers(p);
             record(MOTIONS[m], stopMode, "drive", p, volts, DRIVE_S);
-            double[] zero = new double[4];
-            setPowers(zero);
+            setPowers(new double[4]);
             record(MOTIONS[m], stopMode, "stop", p, volts, STOP_S);
         }
     }
@@ -135,14 +139,13 @@ public class DriveCharacterization extends LinearOpMode {
         ElapsedTime timer = new ElapsedTime();
         while (opModeIsActive() && timer.seconds() < seconds) {
             pinpoint.update();
-            double t = timer.seconds();
-            rows.add(String.format(Locale.US, "%d,%s,%s,%s,%.4f,%.4f,%.4f,%.4f,%.3f,%.4f,%d,%d,%.6f,%s",
-                    segment, motion, stopMode, part, p[0], p[1], p[2], p[3], volts, t,
+            rows.add(String.format(Locale.US, "%d,%s,%s,%s,%.4f,%.4f,%.4f,%.4f,%.3f,%.4f,%d,%d,%.6f,%s,%d",
+                    segment, motion, stopMode, part, p[0], p[1], p[2], p[3], volts, timer.seconds(),
                     pinpoint.getEncoderX(), pinpoint.getEncoderY(),
-                    pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS), pinpoint.getDeviceStatus()));
+                    pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS), pinpoint.getDeviceStatus(), pass));
             telemetry.addLine(VERSION);
             telemetry.addData("Running", phase);
-            telemetry.addData("Segment", segment);
+            telemetry.addData("Segment", "%d of %d", segment, TOTAL_SEGMENTS);
             telemetry.update();
         }
     }
