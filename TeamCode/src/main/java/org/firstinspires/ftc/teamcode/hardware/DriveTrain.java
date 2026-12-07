@@ -24,6 +24,8 @@ public class DriveTrain {
     private double turnFrontScale = RobotConstants.TURN_FRONT_WHEEL_SCALE;
     private double turnBackScale = RobotConstants.TURN_BACK_WHEEL_SCALE;
     private double[] trims = RobotConstants.WHEEL_TRIM.clone();
+    private final double[] lastPowers = new double[4];
+    private final double[] lastCommand = new double[3];
 
     public DriveTrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, RobotConstants.FRONT_LEFT_MOTOR);
@@ -44,6 +46,9 @@ public class DriveTrain {
     }
 
     public void drive(double forward, double strafe, double turn) {
+        lastCommand[0] = forward;
+        lastCommand[1] = strafe;
+        lastCommand[2] = turn;
         double flMove = forward + strafe;
         double frMove = forward - strafe;
         double blMove = forward - strafe;
@@ -54,10 +59,7 @@ public class DriveTrain {
                 Math.max(Math.abs(blMove + turn), Math.abs(brMove - turn))));
 
         if (feedforward) {
-            if (voltageTimer.seconds() > 0.25) {
-                voltage = Math.max(8.0, battery.getVoltage());
-                voltageTimer.reset();
-            }
+            refreshVoltage();
             double[] wheel = {(flMove + turn) / biggest, (frMove - turn) / biggest,
                     (blMove + turn) / biggest, (brMove - turn) / biggest};
             DcMotorEx[] motors = allMotors();
@@ -68,17 +70,18 @@ public class DriveTrain {
                     power += Math.signum(wheel[i]) * RobotConstants.WHEEL_KS[i];
                 }
                 power *= 12.0 / voltage;
-                motors[i].setPower(Math.max(-1.0, Math.min(1.0, power)));
+                lastPowers[i] = Math.max(-1.0, Math.min(1.0, power));
+                motors[i].setPower(lastPowers[i]);
             }
             return;
         }
 
         double limit = 1.0 / biggest;
 
-        frontLeft.setPower((flMove * frontScale + turn * turnFrontScale) * limit);
-        frontRight.setPower((frMove * frontScale - turn * turnFrontScale) * limit);
-        backLeft.setPower((blMove * backScale + turn * turnBackScale) * limit);
-        backRight.setPower((brMove * backScale - turn * turnBackScale) * limit);
+        setRaw((flMove * frontScale + turn * turnFrontScale) * limit,
+                (frMove * frontScale - turn * turnFrontScale) * limit,
+                (blMove * backScale + turn * turnBackScale) * limit,
+                (brMove * backScale - turn * turnBackScale) * limit);
     }
 
     public void setTrims(double[] newTrims) {
@@ -110,10 +113,41 @@ public class DriveTrain {
     }
 
     public void setPowers(double fl, double fr, double bl, double br) {
-        frontLeft.setPower(fl * frontScale);
-        frontRight.setPower(fr * frontScale);
-        backLeft.setPower(bl * backScale);
-        backRight.setPower(br * backScale);
+        lastCommand[0] = 0;
+        lastCommand[1] = 0;
+        lastCommand[2] = 0;
+        setRaw(fl * frontScale, fr * frontScale, bl * backScale, br * backScale);
+    }
+
+    private void setRaw(double fl, double fr, double bl, double br) {
+        lastPowers[0] = fl;
+        lastPowers[1] = fr;
+        lastPowers[2] = bl;
+        lastPowers[3] = br;
+        frontLeft.setPower(fl);
+        frontRight.setPower(fr);
+        backLeft.setPower(bl);
+        backRight.setPower(br);
+    }
+
+    public double[] lastPowers() {
+        return lastPowers.clone();
+    }
+
+    public double[] lastCommand() {
+        return lastCommand.clone();
+    }
+
+    public double voltage() {
+        refreshVoltage();
+        return voltage;
+    }
+
+    private void refreshVoltage() {
+        if (voltageTimer.seconds() > 0.25) {
+            voltage = Math.max(8.0, battery.getVoltage());
+            voltageTimer.reset();
+        }
     }
 
     public double getFrontScale() {

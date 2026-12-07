@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
+import org.firstinspires.ftc.teamcode.util.BlackBox;
 import org.firstinspires.ftc.teamcode.util.DriveCalibration;
 import org.firstinspires.ftc.teamcode.util.PodOdometry;
 import org.firstinspires.ftc.teamcode.util.RunLog;
@@ -20,7 +21,7 @@ import java.util.Locale;
 
 @TeleOp(name = "Auto Calibration", group = "Tests")
 public class AutoCalibration extends LinearOpMode {
-    private static final String VERSION = "Auto Calibration v1 (about 3 min, stays near start)";
+    private static final String VERSION = "Auto Calibration v2 (about 3 min, stays near start, black box)";
     private static final String HEADER = "round,motion,level,trim_fl,trim_fr,trim_bl,trim_br,w_fl,w_fr,w_bl,w_br,"
             + "vx,vy,omega,heading_change_deg,voltage";
 
@@ -46,6 +47,7 @@ public class AutoCalibration extends LinearOpMode {
     private final List<String> verifyLines = new ArrayList<>();
     private String phase = "starting";
     private String lastResult = "";
+    private BlackBox box;
 
     @Override
     public void runOpMode() {
@@ -76,6 +78,7 @@ public class AutoCalibration extends LinearOpMode {
             telemetry.update();
         }
 
+        box = new BlackBox("autocal");
         calibrateGyro();
         if (opModeIsActive()) {
             detectPods();
@@ -141,6 +144,8 @@ public class AutoCalibration extends LinearOpMode {
             home();
         }
         drive.stop();
+        box.record("done", gamepad1, drive, odo);
+        box.flush();
 
         RunLog log = new RunLog(fileName, HEADER);
         boolean logged = rows.isEmpty() || log.appendLine(String.join("\n", rows));
@@ -164,6 +169,7 @@ public class AutoCalibration extends LinearOpMode {
             }
             telemetry.addLine(saveState);
             telemetry.addLine(logged ? "Log: " + log.path() : "LOG SAVE FAILED");
+            telemetry.addLine("Black box: " + (box.ok() ? box.name() : "WRITE FAILED"));
             telemetry.update();
         }
     }
@@ -358,6 +364,9 @@ public class AutoCalibration extends LinearOpMode {
     }
 
     private void show() {
+        if (box != null) {
+            box.record(phase, gamepad1, drive, odo);
+        }
         telemetry.addLine(VERSION);
         telemetry.addData("Now", phase);
         telemetry.addLine(lastResult);

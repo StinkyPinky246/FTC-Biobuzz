@@ -2,17 +2,17 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
+import org.firstinspires.ftc.teamcode.util.BlackBox;
 import org.firstinspires.ftc.teamcode.util.DriveCalibration;
 import org.firstinspires.ftc.teamcode.util.PodOdometry;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v13 (auto-cal trims, X/Y/A/B test moves)";
+    private static final String VERSION = "Mecanum TeleOp v14 (auto-cal trims, X/Y/A/B test moves, black box)";
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final double[] NO_TRIM = {1, 1, 1, 1};
 
@@ -20,7 +20,6 @@ public class MecanumTeleOp extends LinearOpMode {
     public void runOpMode() {
         DriveCalibration cal = DriveCalibration.load();
         DriveTrain drive = new DriveTrain(hardwareMap);
-        DcMotorEx[] motors = drive.allMotors();
         drive.setCoast(RobotConstants.TELEOP_COAST_ON_RELEASE);
         drive.setTrims(cal.trims);
         boolean trimsOn = true;
@@ -37,6 +36,7 @@ public class MecanumTeleOp extends LinearOpMode {
         telemetry.update();
 
         waitForStart();
+        BlackBox box = new BlackBox("teleop");
 
         if (odo != null) {
             telemetry.addLine(VERSION);
@@ -156,6 +156,14 @@ public class MecanumTeleOp extends LinearOpMode {
                 targetHeading = heading;
             }
             drive.drive(rampForward, rampStrafe, rampTurn + correction);
+            String state = moving ? "test " + moveName : slowMode ? "slow" : "drive";
+            if (headingLocked) {
+                state += " hold";
+            }
+            if (!trimsOn) {
+                state += " notrim";
+            }
+            box.record(state, gamepad1, drive, odo);
 
             if (odo != null && !moveName.isEmpty()) {
                 double dx = odo.x() - moveX0;
@@ -186,13 +194,16 @@ public class MecanumTeleOp extends LinearOpMode {
                         odo.velForward(), odo.velLeft(), Math.toDegrees(odo.omega()));
             }
             telemetry.addData("Feedforward", drive.isFeedforward() ? "ON (BACK = old balance mode)" : "OFF (BACK to turn on)");
+            double[] powers = drive.lastPowers();
             for (int i = 0; i < 4; i++) {
-                telemetry.addLine(String.format("%s power %5.2f", WHEEL_LABELS[i], motors[i].getPower()));
+                telemetry.addLine(String.format("%s power %5.2f", WHEEL_LABELS[i], powers[i]));
             }
+            telemetry.addData("Black box", box.ok() ? box.name() : "WRITE FAILED");
             telemetry.update();
         }
 
         drive.stop();
+        box.flush();
     }
 
     private static double ramp(double current, double target, double dt) {
