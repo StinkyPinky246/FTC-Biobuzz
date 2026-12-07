@@ -64,6 +64,26 @@ public final class RobotConstants {
 
     public static final double DRIVE_MAX_MM_PER_S = 600.0;
 
+    public static final double[] WHEEL_TRIM = {1.0, 1.0, 1.0, 1.0};
+
+    public static final boolean POD_FORWARD_ON_Y = true;
+
+    public static final int POD_FORWARD_SIGN = -1;
+
+    public static final int POD_LEFT_SIGN = 1;
+
+    public static final double POD_ANGLE_DEG = -4.0;
+
+    public static final double FORWARD_POD_LEFT_MM = -27.0;
+
+    public static final double SIDE_POD_FORWARD_MM = 56.0;
+
+    public static final double POD_TICKS_PER_MM = 19.89436789;
+
+    public static final double TURN_RADIUS_MM = 264.0;
+
+    public static final double BUTTON_DRIVE_SPEED = 0.5;
+
     public static final boolean HEADING_HOLD = true;
 
     public static final double HEADING_KP = 1.5;

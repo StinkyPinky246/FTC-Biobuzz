@@ -23,6 +23,7 @@ public class DriveTrain {
     private double backScale = RobotConstants.BACK_WHEEL_SCALE;
     private double turnFrontScale = RobotConstants.TURN_FRONT_WHEEL_SCALE;
     private double turnBackScale = RobotConstants.TURN_BACK_WHEEL_SCALE;
+    private double[] trims = RobotConstants.WHEEL_TRIM.clone();
 
     public DriveTrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, RobotConstants.FRONT_LEFT_MOTOR);
@@ -61,7 +62,7 @@ public class DriveTrain {
                     (blMove + turn) / biggest, (brMove - turn) / biggest};
             DcMotorEx[] motors = allMotors();
             for (int i = 0; i < 4; i++) {
-                double target = wheel[i] * RobotConstants.DRIVE_MAX_MM_PER_S;
+                double target = wheel[i] * RobotConstants.DRIVE_MAX_MM_PER_S * trims[i];
                 double power = RobotConstants.WHEEL_KV[i] * target;
                 if (Math.abs(wheel[i]) > 0.01) {
                     power += Math.signum(wheel[i]) * RobotConstants.WHEEL_KS[i];
@@ -78,6 +79,14 @@ public class DriveTrain {
         frontRight.setPower((frMove * frontScale - turn * turnFrontScale) * limit);
         backLeft.setPower((blMove * backScale + turn * turnBackScale) * limit);
         backRight.setPower((brMove * backScale - turn * turnBackScale) * limit);
+    }
+
+    public void setTrims(double[] newTrims) {
+        trims = newTrims.clone();
+    }
+
+    public double[] getTrims() {
+        return trims.clone();
     }
 
     public void setFeedforward(boolean on) {
