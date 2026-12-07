@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 import org.firstinspires.ftc.teamcode.util.BlackBox;
 import org.firstinspires.ftc.teamcode.util.DriveCalibration;
+import org.firstinspires.ftc.teamcode.util.LiveView;
 import org.firstinspires.ftc.teamcode.util.PodOdometry;
 import org.firstinspires.ftc.teamcode.util.RunLog;
 import org.firstinspires.ftc.teamcode.util.WheelCalibrator;
@@ -21,7 +22,7 @@ import java.util.Locale;
 
 @TeleOp(name = "Auto Calibration", group = "Tests")
 public class AutoCalibration extends LinearOpMode {
-    private static final String VERSION = "Auto Calibration v2 (about 3 min, stays near start, black box)";
+    private static final String VERSION = "Auto Calibration v3 (about 3 min, stays near start, black box, dashboard)";
     private static final String HEADER = "round,motion,level,trim_fl,trim_fr,trim_bl,trim_br,w_fl,w_fr,w_bl,w_br,"
             + "vx,vy,omega,heading_change_deg,voltage";
 
@@ -48,6 +49,7 @@ public class AutoCalibration extends LinearOpMode {
     private String phase = "starting";
     private String lastResult = "";
     private BlackBox box;
+    private final LiveView live = new LiveView();
 
     @Override
     public void runOpMode() {
@@ -367,6 +369,8 @@ public class AutoCalibration extends LinearOpMode {
         if (box != null) {
             box.record(phase, gamepad1, drive, odo);
         }
+        live.put("result", lastResult);
+        live.send(phase, drive, odo);
         telemetry.addLine(VERSION);
         telemetry.addData("Now", phase);
         telemetry.addLine(lastResult);

@@ -4,15 +4,17 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.config.LiveTuning;
 import org.firstinspires.ftc.teamcode.config.RobotConstants;
 import org.firstinspires.ftc.teamcode.hardware.DriveTrain;
 import org.firstinspires.ftc.teamcode.util.BlackBox;
 import org.firstinspires.ftc.teamcode.util.DriveCalibration;
+import org.firstinspires.ftc.teamcode.util.LiveView;
 import org.firstinspires.ftc.teamcode.util.PodOdometry;
 
 @TeleOp(name = "Mecanum TeleOp", group = "Drive")
 public class MecanumTeleOp extends LinearOpMode {
-    private static final String VERSION = "Mecanum TeleOp v14 (auto-cal trims, X/Y/A/B test moves, black box)";
+    private static final String VERSION = "Mecanum TeleOp v15 (auto-cal trims, X/Y/A/B test moves, black box, dashboard)";
     private static final String[] WHEEL_LABELS = {"Front-left ", "Front-right", "Back-left  ", "Back-right "};
     private static final double[] NO_TRIM = {1, 1, 1, 1};
 
@@ -37,6 +39,7 @@ public class MecanumTeleOp extends LinearOpMode {
 
         waitForStart();
         BlackBox box = new BlackBox("teleop");
+        LiveView live = new LiveView();
 
         if (odo != null) {
             telemetry.addLine(VERSION);
@@ -89,9 +92,15 @@ public class MecanumTeleOp extends LinearOpMode {
 
             if (gamepad1.dpad_up && !upWas) {
                 trimsOn = !trimsOn;
-                drive.setTrims(trimsOn ? cal.trims : NO_TRIM);
             }
             upWas = gamepad1.dpad_up;
+            double[] adjust = {LiveTuning.ADJUST_FL, LiveTuning.ADJUST_FR, LiveTuning.ADJUST_BL, LiveTuning.ADJUST_BR};
+            double[] activeTrims = new double[4];
+            for (int i = 0; i < 4; i++) {
+                activeTrims[i] = (trimsOn ? cal.trims[i] : NO_TRIM[i]) * adjust[i];
+            }
+            drive.setTrims(activeTrims);
+            double strafeCorrection = cal.strafeCorrection * LiveTuning.ADJUST_STRAFE;
 
             double heading = 0;
             double headingRate = 0;
@@ -105,19 +114,19 @@ public class MecanumTeleOp extends LinearOpMode {
             double buttonS = (gamepad1.b ? 1 : 0) - (gamepad1.x ? 1 : 0);
             boolean moving = buttonF != 0 || buttonS != 0;
             boolean slowMode = gamepad1.right_bumper;
-            double scale = slowMode ? RobotConstants.SLOW_MODE_SCALE : RobotConstants.TELEOP_MAX_POWER;
+            double scale = slowMode ? LiveTuning.SLOW_MODE_SCALE : RobotConstants.TELEOP_MAX_POWER;
 
             double forward;
             double strafe;
             double turn;
             if (moving) {
-                forward = buttonF * RobotConstants.BUTTON_DRIVE_SPEED;
-                strafe = buttonS * RobotConstants.BUTTON_DRIVE_SPEED * cal.strafeCorrection;
+                forward = buttonF * LiveTuning.BUTTON_DRIVE_SPEED;
+                strafe = buttonS * LiveTuning.BUTTON_DRIVE_SPEED * strafeCorrection;
                 turn = 0;
                 scale = 1.0;
             } else {
                 forward = deadzone(-gamepad1.left_stick_y);
-                strafe = deadzone(gamepad1.left_stick_x) * cal.strafeCorrection;
+                strafe = deadzone(gamepad1.left_stick_x) * strafeCorrection;
                 turn = deadzone(gamepad1.right_stick_x);
             }
 
@@ -142,16 +151,16 @@ public class MecanumTeleOp extends LinearOpMode {
             double correction = 0;
             if (!headingHold || moving || turn != 0 || Math.abs(rampTurn) > 0.02) {
                 headingLocked = false;
-            } else if (!headingLocked && Math.abs(headingRate) < RobotConstants.HEADING_LOCK_RATE) {
+            } else if (!headingLocked && Math.abs(headingRate) < LiveTuning.HEADING_LOCK_RATE) {
                 headingLocked = true;
                 targetHeading = heading;
             }
             boolean translating = Math.abs(rampForward) + Math.abs(rampStrafe) > 0.02;
             if (headingLocked && translating) {
                 double error = targetHeading - heading;
-                correction = -RobotConstants.HEADING_KP * error + RobotConstants.HEADING_KD * headingRate;
-                correction = Math.max(-RobotConstants.HEADING_MAX_CORRECTION,
-                        Math.min(RobotConstants.HEADING_MAX_CORRECTION, correction));
+                correction = -LiveTuning.HEADING_KP * error + LiveTuning.HEADING_KD * headingRate;
+                correction = Math.max(-LiveTuning.HEADING_MAX_CORRECTION,
+                        Math.min(LiveTuning.HEADING_MAX_CORRECTION, correction));
             } else if (headingLocked) {
                 targetHeading = heading;
             }
@@ -164,6 +173,10 @@ public class MecanumTeleOp extends LinearOpMode {
                 state += " notrim";
             }
             box.record(state, gamepad1, drive, odo);
+            live.put("heading target deg", Math.toDegrees(targetHeading));
+            live.put("heading correction", correction);
+            live.put("test result", moveResult);
+            live.send(state, drive, odo);
 
             if (odo != null && !moveName.isEmpty()) {
                 double dx = odo.x() - moveX0;
@@ -177,6 +190,9 @@ public class MecanumTeleOp extends LinearOpMode {
                         moveName, along, side > 0 ? "LEFT" : "RIGHT", Math.abs(side),
                         1000 * Math.abs(side) / Math.max(100, Math.abs(along)), turned,
                         turned > 0.5 ? "(nose went LEFT)" : turned < -0.5 ? "(nose went RIGHT)" : "(straight)");
+                live.put("test went mm", along);
+                live.put("test drift left mm", side);
+                live.put("test turned deg", turned);
             }
 
             telemetry.addLine(VERSION);
@@ -208,7 +224,7 @@ public class MecanumTeleOp extends LinearOpMode {
 
     private static double ramp(double current, double target, double dt) {
         boolean slowingDown = Math.abs(target) < Math.abs(current) || target * current < 0;
-        double rate = slowingDown ? RobotConstants.DRIVE_DECEL_PER_S : RobotConstants.DRIVE_ACCEL_PER_S;
+        double rate = slowingDown ? LiveTuning.DRIVE_DECEL_PER_S : LiveTuning.DRIVE_ACCEL_PER_S;
         double maxStep = rate * dt;
         double change = target - current;
         if (Math.abs(change) <= maxStep) {
